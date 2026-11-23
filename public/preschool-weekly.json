@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "week": "2026-W47",
-  "updatedAt": "2026-11-16T13:45:24.861Z",
+  "week": "2026-W48",
+  "updatedAt": "2026-11-23T16:07:06.186Z",
   "source": "deterministic-exploration",
   "items": [
-    "game-pattern",
+    "game-size",
     "game-count",
     "print-emotion-wheel",
     "print-story-cards",
@@ -12,6 +12,18 @@
     "craft-crown"
   ],
   "rotationHistory": [
+    {
+      "week": "2026-W48",
+      "at": "2026-11-23T16:07:06.186Z",
+      "source": "deterministic-exploration",
+      "replacements": [
+        {
+          "from": "game-pattern",
+          "to": "game-size",
+          "reason": "exploration-slot"
+        }
+      ]
+    },
     {
       "week": "2026-W47",
       "at": "2026-11-16T13:45:24.861Z",
