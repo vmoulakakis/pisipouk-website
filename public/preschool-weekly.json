@@ -1,17 +1,29 @@
 {
   "version": 1,
-  "week": "2026-W48",
-  "updatedAt": "2026-11-23T16:07:06.186Z",
+  "week": "2026-W49",
+  "updatedAt": "2026-11-30T17:03:39.793Z",
   "source": "deterministic-exploration",
   "items": [
     "game-size",
     "game-count",
     "print-emotion-wheel",
-    "print-story-cards",
+    "print-weather-wheel",
     "craft-puppet",
     "craft-crown"
   ],
   "rotationHistory": [
+    {
+      "week": "2026-W49",
+      "at": "2026-11-30T17:03:39.793Z",
+      "source": "deterministic-exploration",
+      "replacements": [
+        {
+          "from": "print-story-cards",
+          "to": "print-weather-wheel",
+          "reason": "exploration-slot"
+        }
+      ]
+    },
     {
       "week": "2026-W48",
       "at": "2026-11-23T16:07:06.186Z",
@@ -92,18 +104,6 @@
         {
           "from": "game-memory",
           "to": "game-pattern",
-          "reason": "exploration-slot"
-        }
-      ]
-    },
-    {
-      "week": "2026-W41",
-      "at": "2026-10-05T12:20:58.989Z",
-      "source": "deterministic-exploration",
-      "replacements": [
-        {
-          "from": "craft-rocket",
-          "to": "craft-butterfly",
           "reason": "exploration-slot"
         }
       ]
