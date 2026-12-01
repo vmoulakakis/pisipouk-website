@@ -59,14 +59,14 @@ function GameActivity({initialMission}:{initialMission:Mission}){
   <h3>{mission.title||titles[kind]}</h3>
   {solved ? <div className="ps-win" role="status"><span aria-hidden="true">🌟 🐻 🌟</span><h4>Τα κατάφερες με τον δικό σου τρόπο!</h4><p>Ποιο μέρος θέλεις να δοκιμάσεις ξανά ή να φτιάξεις με αληθινά υλικά;</p><button className="ps-primary" onClick={reset}><RotateCcw/> Παίζω ξανά</button></div> : <>
    <div className="ps-game-request"><p>{round.prompt}</p><TextToSpeech key={mission.seed+"-"+step} text={round.prompt}/></div>
-   {(kind==="colors"||kind==="shapes")&&round.visual.length>0&&<div className="ps-pattern-line" aria-label={round.description}><span aria-hidden="true">{round.visual[0]}</span></div>}
-   {kind==="pattern"&&<div className="ps-pattern-line" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}<span className="ps-questionmark">?</span></div>}
-   {kind==="count"&&<div className="ps-apples" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}</div>}
+   {(kind==="colors"||kind==="shapes")&&round.visual.length>0&&<div className="ps-pattern-line" role="img" aria-label={round.description}><span aria-hidden="true">{round.visual[0]}</span></div>}
+   {kind==="pattern"&&<div className="ps-pattern-line" role="img" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}<span className="ps-questionmark">?</span></div>}
+   {kind==="count"&&<div className="ps-apples" role="img" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}</div>}
    {kind==="feelings"&&<div className="ps-friend-face" aria-hidden="true">🐻</div>}
-   {kind==="garden"&&<div className="ps-garden-visual" aria-label={round.description}><span className="ps-garden-top">{round.visual[0]}</span></div>}
+   {kind==="garden"&&<div className="ps-garden-visual" role="img" aria-label={round.description}><span className="ps-garden-top">{round.visual[0]}</span></div>}
    <div className={kind==="garden"?"ps-garden-actions":"ps-choices"}>{round.options.map(o=><button key={o.id} data-answer-id={o.id} className={kind==="garden"?"":choiceClass} aria-label={o.label} style={o.color?{background:o.color}:undefined} onClick={()=>answer(o.id)}>{o.glyph&&<span aria-hidden="true">{o.glyph}</span>}<b>{o.label}</b></button>)}</div>
    <p className="ps-gentle-feedback" role="status" aria-live="polite">{message||"Μπορείς να δοκιμάσεις όσες φορές θέλεις."}</p>
-   <div className="ps-progress-dots" aria-label="Πρόοδος δραστηριότητας">{mission.rounds.map((_,i)=><span key={i} className={i<step?"finished":""}/>)}</div>
+   <div className="ps-progress-dots" role="progressbar" aria-label="Πρόοδος δραστηριότητας" aria-valuemin={0} aria-valuemax={mission.rounds.length} aria-valuenow={step}>{mission.rounds.map((_,i)=><span key={i} className={i<step?"finished":""}/>)}</div>
   </>}
  </div>;
 }

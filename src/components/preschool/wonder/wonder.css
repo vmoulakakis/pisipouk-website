@@ -188,3 +188,6 @@
 .ps-wonder .ps-step-focus>span{color:#356044}
 .ps-wonder button:focus-visible,.ps-wonder a:focus-visible{outline:3px solid #253654;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.ps-wonder button:hover,.ps-wonder button:active{transform:none!important}.ps-wonder .ps-age-picker button[aria-pressed=true]{transform:none!important}}
+
+/* P0-09 final QA: breadcrumb contrast. */
+.ps-wonder .ps-page-breadcrumb>span{color:#694840}
