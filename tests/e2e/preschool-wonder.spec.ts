@@ -135,7 +135,7 @@ test.describe("Full educational regression before production", () => {
 
   test("story page turning, ending selection and Greek story PDF work", async ({page})=>{
     await page.goto(BASE+"/virtual-preschool");
-    await page.getByRole("button",{name:"Ιστορίες"}).click();
+    await page.getByRole("navigation",{name:"Πλοήγηση δραστηριοτήτων"}).getByRole("button",{name:"Ιστορίες",exact:true}).click();
     await expect(page.getByText("ΣΕΛΙΔΑ 1 / 5")).toBeVisible();
     for(let i=2;i<=5;i++){
       await page.getByRole("button",{name:"Επόμενη σελίδα"}).click();
@@ -194,7 +194,7 @@ test("family mission and recovered story exist in the canonical shell", async ({
   await expect(heading).toBeVisible();
   await page.getByRole("button",{name:"Άλλη αποστολή"}).click();
   await expect(heading).toHaveCount(0);
-  await page.getByRole("button",{name:"Ιστορίες",exact:true}).click();
+  await page.getByRole("navigation",{name:"Πλοήγηση δραστηριοτήτων"}).getByRole("button",{name:"Ιστορίες",exact:true}).click();
   await page.getByRole("button",{name:"Το αστέρι που έχασε τον δρόμο",exact:true}).click();
   await expect(page.getByText("Ένα μικρό αστέρι προσγειώθηκε στον κήπο του Πισιπούκ.")).toBeVisible();
 });

@@ -4,6 +4,11 @@ on:
     paths:
       - "src/routes/virtual-preschool.tsx"
       - "src/components/preschool/wonder/**"
+      - "src/components/preschool/engine/**"
+      - "tests/unit/preschool-physics.test.mjs"
+      - "tests/e2e/preschool-engine.spec.ts"
+      - "package.json"
+      - "package-lock.json"
       - "tests/e2e/preschool-wonder.spec.ts"
       - ".github/workflows/preschool-wonder.yml"
   push:
@@ -26,7 +31,13 @@ jobs:
         run: npx prettier --write src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
       - name: Lint new preschool files
         run: npx eslint src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
-      - name: Verify production build
+      - name: Physics unit tests
+        run: npm run test:preschool-physics
+      - name: Verify normal production build
+        run: npm run build
+      - name: Build isolated physics lab for E2E
+        env:
+          VITE_PRESCHOOL_ENGINE_LAB: "1"
         run: npm run build
       - name: Chromium for browser checks
         run: npx playwright install --with-deps chromium
@@ -43,4 +54,4 @@ jobs:
       - name: Actual child and parent workflows
         env:
           PRESCHOOL_BASE_URL: http://127.0.0.1:4173
-        run: npx playwright test tests/e2e/preschool-wonder.spec.ts --workers=1
+        run: npx playwright test tests/e2e/preschool-wonder.spec.ts tests/e2e/preschool-engine.spec.ts --workers=1

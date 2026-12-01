@@ -1,3 +1,4 @@
+import { loadBabylon } from "./engine/loadBabylon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -70,21 +71,6 @@ const AGE_INFO: Record<Age, { label:string; note:string; principle:string }> = {
 
 const COLORS = ["#ffcf45", "#ff6d8f", "#5bc5ef", "#7c5cf2", "#61c985", "#ff9362"];
 
-function loadBabylon(){
-  if (window.BABYLON) return Promise.resolve(window.BABYLON);
-  return new Promise<any>((resolve,reject)=>{
-    const prior=document.querySelector<HTMLScriptElement>("script[data-pisipouk-babylon]");
-    if(prior){prior.addEventListener("load",()=>resolve(window.BABYLON));prior.addEventListener("error",reject);return;}
-    const s=document.createElement("script");
-    s.src="https://cdn.babylonjs.com/babylon.js";
-    s.async=true;
-    s.dataset.pisipoukBabylon="1";
-    s.onload=()=>resolve(window.BABYLON);
-    s.onerror=()=>reject(new Error("Babylon.js could not load"));
-    document.head.appendChild(s);
-  });
-}
-
 function getStats():Stats{try{return JSON.parse(localStorage.getItem("pisipouk-v12-stats")||"{}")}catch{return {}}}
 function saveStats(s:Stats){try{localStorage.setItem("pisipouk-v12-stats",JSON.stringify(s))}catch{}}
 function speak(text:string){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.rate=.9;speechSynthesis.speak(u)}catch{}}
@@ -132,7 +118,7 @@ function createScene(B:any, canvas:HTMLCanvasElement, game:GameDef, onMessage:(x
   const sun=new B.DirectionalLight("sun",new B.Vector3(-.45,-1,.35),scene);sun.position=new B.Vector3(8,14,-8);sun.intensity=1.2;
   const shadow=new B.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;
   createIsland(B,scene);
-  const bear=createBear(B,scene);bear.position=new B.Vector3(-3.7,.45,-.5);shadow.addShadowCaster(bear,true);
+  const bear=createBear(B,scene);bear.position=new B.Vector3(-3.7,.45,-.5);for (const mesh of bear.getChildMeshes(false)) shadow.addShadowCaster(mesh);
   let t=0;scene.registerBeforeRender(()=>{t+=engine.getDeltaTime()/1000;bear.position.y=.45+Math.sin(t*2.1)*.055;bear.rotation.y=Math.sin(t*.8)*.08});
   const rng=makeRng(hash(game.id+":"+Math.floor(Date.now()/86400000)+":"+Math.floor(Math.random()*9999)));
   const clickable:any[]=[];
