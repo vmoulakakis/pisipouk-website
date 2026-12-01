@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
+import { buildEnrollmentSchema } from "@/lib/enrollmentSchema";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { dict, type Lang } from "@/i18n/translations";
+import { dict } from "@/i18n/translations";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Section, PageHeader } from "@/components/site/Section";
 import { Button } from "@/components/ui/button";
@@ -23,23 +23,6 @@ export const Route = createFileRoute("/enrollment")({
   component: EnrollmentPage,
 });
 
-const buildSchema = (lang: Lang) => {
-  const r = dict.validation.required[lang];
-  const e = dict.validation.email[lang];
-  const p = dict.validation.phone[lang];
-  const g = dict.validation.gdpr[lang];
-  return z.object({
-    parent_name: z.string().trim().min(1, r).max(200),
-    phone: z.string().trim().min(4, p).max(40),
-    email: z.string().trim().email(e).max(255).optional().or(z.literal("")),
-    child_name: z.string().trim().max(200).optional().or(z.literal("")),
-    child_age: z.string().trim().max(40).optional().or(z.literal("")),
-    desired_start: z.string().optional().or(z.literal("")),
-    interest: z.enum(["preschool", "kindergarten", "both"]),
-    message: z.string().trim().max(2000).optional().or(z.literal("")),
-    gdpr_consent: z.literal(true, { errorMap: () => ({ message: g }) }),
-  });
-};
 
 function EnrollmentPage() {
   const { lang } = useLanguage();
@@ -59,7 +42,7 @@ function EnrollmentPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerErr(null);
-    const schema = buildSchema(lang);
+    const schema = buildEnrollmentSchema({required:dict.validation.required[lang],email:dict.validation.email[lang],phone:dict.validation.phone[lang],gdpr:dict.validation.gdpr[lang]});
     const parsed = schema.safeParse(form);
     if (!parsed.success) {
       const errs: Record<string, string> = {};

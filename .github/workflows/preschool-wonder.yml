@@ -32,6 +32,8 @@ jobs:
       - name: Lint scoped application without rewriting tested code
         run: |
           npx eslint --rule 'prettier/prettier: off' src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
+      - name: Dependency migration compatibility tests
+        run: node --experimental-strip-types --test tests/unit/dependency-recovery.test.mjs
       - name: Infinite Play seed and replay tests
         run: node --test tests/unit/preschool-infinite.test.mjs
       - name: Child privacy unit tests
