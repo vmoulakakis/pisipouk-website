@@ -19,6 +19,7 @@ import { wonderGames, recoveredGames, AGE_MAP, type GameKind } from "../unified/
 import type { V15Game } from "../v15/catalog";
 import { FamilyMissions } from "../unified/FamilyMissions";
 const RecoveredPlayer = lazy(() => import("../unified/RecoveredPlayer"));
+const MagicBowling = lazy(() => import("../engine/MagicBowling"));
 
 type Area = "home" | "games" | "crafts" | "drawing" | "stories" | "village" | "nov17" | "family";
 const SCENES:Record<GameKind,string>={
@@ -36,10 +37,12 @@ function TextToSpeech({text}:{text:string}){
 function GameRoom({age,openRecovered}:{age:PreschoolAge;openRecovered:(g:V15Game)=>void}){
  const [current,setCurrent]=useState<{kind:GameKind;mission:Mission}|null>(null);
  const games=wonderGames(age);
+ const [bowling,setBowling]=useState(false);
+ if(bowling)return <Suspense fallback={<div role="status">Φόρτωση 3D… <button className="ps-back" onClick={()=>setBowling(false)}>Όλα τα παιχνίδια</button></div>}><MagicBowling age={age} onBack={()=>setBowling(false)}/></Suspense>;
  return <section className="ps-section" aria-label="Διαδραστικά παιχνίδια">
    <div className="ps-section-title"><span className="ps-eyebrow">ΠΑΙΖΩ ΚΑΙ ΑΝΑΚΑΛΥΠΤΩ</span><h2>Διάλεξε μια μικρή περιπέτεια</h2><p>Πραγματικό παιχνίδι με άγγιγμα ή πληκτρολόγιο, χωρίς χρονόμετρα ή βαθμολογίες.</p></div>
    {current ? <div className="ps-lab"><button className="ps-back" onClick={()=>setCurrent(null)}><ArrowLeft/> Όλα τα παιχνίδια</button><GameActivity key={current.kind+"-"+age} initialMission={current.mission}/></div> :
-   <div className="ps-game-grid">{games.map(g=><button key={g.id} className="ps-game-card" onClick={()=>setCurrent({kind:g.id,mission:nextMission(g.id,age)})}><span className="ps-game-illustration" aria-hidden="true"><img src={SCENES[g.id]} alt="" loading="lazy"/><span className="ps-scene-sticker">{g.icon}</span></span><small>{g.area}</small><strong>{g.title}</strong><span>{g.detail}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}{recoveredGames(age).map(g=><button key={"v15-"+g.id} className="ps-game-card" onClick={()=>openRecovered(g)}><span className="ps-game-illustration" aria-hidden="true"><img src={g.cover} alt="" loading="lazy"/></span><small>{g.skill}</small><strong>{g.title}</strong><span>{g.intro}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}</div>}
+   <div className="ps-game-grid"><button className="ps-game-card" onClick={()=>setBowling(true)}><span className="ps-game-illustration" aria-hidden="true"><img src={exteriorScene} alt="" loading="lazy"/><span className="ps-scene-sticker">3D</span></span><small>Φυσική κίνηση · G01</small><strong>Οι μαγικές μπάλες</strong><span>Σημάδεψε και κύλησε την μπάλα για να ρίξεις τον πύργο.</span><b>Παίζω 3D <ArrowRight size={18}/></b></button>{games.map(g=><button key={g.id} className="ps-game-card" onClick={()=>setCurrent({kind:g.id,mission:nextMission(g.id,age)})}><span className="ps-game-illustration" aria-hidden="true"><img src={SCENES[g.id]} alt="" loading="lazy"/><span className="ps-scene-sticker">{g.icon}</span></span><small>{g.area}</small><strong>{g.title}</strong><span>{g.detail}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}{recoveredGames(age).map(g=><button key={"v15-"+g.id} className="ps-game-card" onClick={()=>openRecovered(g)}><span className="ps-game-illustration" aria-hidden="true"><img src={g.cover} alt="" loading="lazy"/></span><small>{g.skill}</small><strong>{g.title}</strong><span>{g.intro}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}</div>}
  </section>;
 }
 function GameActivity({initialMission}:{initialMission:Mission}){
