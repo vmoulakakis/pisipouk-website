@@ -1,3 +1,4 @@
+import { speakLocalGreek, stopChildSpeech } from "@/lib/childVoice";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Download, Printer, RotateCcw, Volume2 } from "lucide-react";
@@ -32,7 +33,7 @@ const questions = [
   {q:"Τι σημαίνει να ακούμε τους άλλους;",opts:["Σεβασμός","Να μη μιλά κανείς"],ans:0,icons:["🤝","🙊"]},
   {q:"Πώς θυμόμαστε το Πολυτεχνείο;",opts:["Με σεβασμό στη δημοκρατία","Ξεχνώντας την ιστορία"],ans:0,icons:["🌺","❌"]},
 ];
-function hear(text:string){if(typeof window==="undefined"||!("speechSynthesis" in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.rate=.85;window.speechSynthesis.speak(u)}
+function hear(text:string){speakLocalGreek(text);}
 function ArtCanvas({kind}:{kind:"dove"|"peace"|"free"}){
  const ref=useRef<HTMLCanvasElement>(null);
  const down=useRef(false);
@@ -60,6 +61,7 @@ function Quiz(){
 }
 function NovemberActivities(){
  const [page,setPage]=useState(0);const [age,setAge]=useState<3|4|5|6>(4);const [radio,setRadio]=useState("");const [messages,setMessages]=useState(["","","","",""]);
+ useEffect(()=>()=>stopChildSpeech(),[page]);
  const title=activities[page];
  const print=()=>window.print();
  return <main lang="el" className="min-h-screen bg-gradient-to-b from-amber-50 via-sky-50 to-rose-50 px-4 py-8 text-slate-800 sm:px-7"><style>{`@media print {body *{visibility:hidden!important}#nov-paper,#nov-paper *{visibility:visible!important}#nov-paper{position:absolute;left:0;top:0;width:100%;box-shadow:none!important;border:none!important;background:#fff!important}.nov-no-print{display:none!important}@page{size:A4;margin:10mm}}`}</style>
@@ -73,10 +75,10 @@ function NovemberActivities(){
  {page===2&&<Quiz/>}
  {page===3&&<><p className="mb-5 text-center text-lg">Χρωμάτισε το περιστέρι της ειρήνης και το κλαδί της ελιάς.</p><ArtCanvas kind="dove"/></>}
  {page===4&&<><p className="mb-5 text-center text-lg">Δώσε τα αγαπημένα σου χρώματα στο σύμβολο της ειρήνης.</p><ArtCanvas kind="peace"/></>}
- {page===5&&<div className="mx-auto max-w-xl text-center"><span className="text-8xl">📻</span><h3 className="my-5 text-2xl font-black">Αν είχα ένα ραδιόφωνο, θα έλεγα σε όλο τον κόσμο...</h3><textarea aria-label="Το δικό μου μήνυμα" value={radio} onChange={e=>setRadio(e.target.value.slice(0,240))} placeholder="Ένας μεγάλος μπορεί να γράψει εδώ τα λόγια σου…" className="min-h-40 w-full rounded-3xl border-4 border-sky-200 p-5 text-xl"/><div className="nov-no-print mt-4 flex justify-center gap-3"><button onClick={()=>hear(radio||"Πες το δικό σου μήνυμα για την ειρήνη.")} className="rounded-full bg-sky-200 px-6 py-3 font-bold"><Volume2 className="mr-2 inline size-5"/>Άκου το μήνυμά μου</button></div><p className="mt-5 font-bold">ΨΩΜΙ · ΠΑΙΔΕΙΑ · ΕΛΕΥΘΕΡΙΑ</p></div>}
+ {page===5&&<div className="mx-auto max-w-xl text-center"><span className="text-8xl">📻</span><h3 className="my-5 text-2xl font-black">Αν είχα ένα ραδιόφωνο, θα έλεγα σε όλο τον κόσμο...</h3><textarea aria-label="Το δικό μου μήνυμα" value={radio} onChange={e=>setRadio(e.target.value.slice(0,240))} placeholder="Γράψτε μαζί, χωρίς ονόματα ή προσωπικά στοιχεία." className="min-h-40 w-full rounded-3xl border-4 border-sky-200 p-5 text-xl"/><div className="nov-no-print mt-4 flex justify-center gap-3"><button onClick={()=>hear("Πες το δικό σου μήνυμα για την ειρήνη χωρίς ονόματα ή προσωπικές πληροφορίες.")} className="rounded-full bg-sky-200 px-6 py-3 font-bold"><Volume2 className="mr-2 inline size-5"/>Άκου την οδηγία</button></div><p className="mt-5 font-bold">ΨΩΜΙ · ΠΑΙΔΕΙΑ · ΕΛΕΥΘΕΡΙΑ</p></div>}
  {page===6&&<><p className="mb-5 text-center text-lg">Γράψε μαζί με έναν μεγάλο ή ζωγράφισε τα δικά σου μηνύματα.</p><div className="grid gap-5 sm:grid-cols-2">{messages.map((m,i)=><div className="rounded-xl border-8 border-amber-300 bg-white p-3 shadow-md" key={i}><textarea value={m} onChange={e=>setMessages(a=>a.map((s,j)=>i===j?e.target.value.slice(0,100):s))} aria-label={"Πλακάτ "+(i+1)} placeholder={["ΕΙΡΗΝΗ","ΦΙΛΙΑ","ΕΛΕΥΘΕΡΙΑ","ΣΕΒΑΣΜΟΣ","Η ΔΙΚΗ ΜΟΥ ΙΔΕΑ"][i]} className="min-h-20 w-full resize-none text-center text-2xl font-black"/></div>)}</div></>}
  {page===7&&<><p className="mb-6 text-center text-lg">Με έναν ενήλικο: εκτύπωσε, κόψε, χρωμάτισε και φτιάξε μια γιρλάντα.</p><div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{["🌺","🌺","🌺","🌺","🕊️","🇬🇷","ΨΩΜΙ","ΠΑΙΔΕΙΑ","ΕΛΕΥΘΕΡΙΑ"].map((x,i)=><div key={i} className="flex aspect-square items-center justify-center rounded-xl border-4 border-dashed border-slate-500 bg-white p-2 text-center text-3xl font-black sm:text-5xl">{x}</div>)}</div><div className="mt-6 rounded-2xl bg-white p-5"><h3 className="text-xl font-black">✂️ Τα 4 βήματα της κατασκευής</h3><ol className="ml-6 mt-2 list-decimal space-y-2"><li>Εκτύπωσε την καρτέλα σε χαρτί Α4.</li><li>Χρωμάτισε τα σύμβολα και τα λουλούδια.</li><li>Με τη βοήθεια ενήλικου κόψε στις διακεκομμένες γραμμές.</li><li>Κόλλησε τις κάρτες σε κορδέλα ή χαρτόνι και συζήτησε τι σημαίνουν.</li></ol></div></>}
- <p className="mt-8 text-center text-sm font-semibold">Όνομα: ______________________________</p></section>
+ <p className="mt-8 text-center text-sm font-semibold">Η δημιουργία μου</p></section>
  <div className="nov-no-print mt-7 flex flex-wrap justify-between gap-3"><button className="rounded-full bg-slate-100 px-6 py-3 font-bold disabled:opacity-30" disabled={page===0} onClick={()=>setPage(v=>v-1)}><ArrowLeft className="mr-2 inline size-5"/>Προηγούμενο</button><button className="rounded-full bg-rose-500 px-6 py-3 font-bold text-white" onClick={()=>{if(page===7)setPage(0);else setPage(v=>v+1)}}>{page===7?"Από την αρχή":"Επόμενη δραστηριότητα"}<ArrowRight className="ml-2 inline size-5"/></button></div>
  <aside className="mt-8 rounded-3xl bg-sky-50 p-5 text-sm leading-7 text-slate-700"><strong>Για γονείς και παιδαγωγούς:</strong> Στα 3–4 δίνουμε χρόνο για εικόνες, κίνηση, ζωγραφική και προφορικό διάλογο. Στα 5–6 προσθέτουμε ερωτήσεις, αφήγηση και απλή γραφή. Τα γεγονότα του 1973 μνημονεύονται με ιστορική ακρίβεια και ευαισθησία, χωρίς τρομακτικές λεπτομέρειες. Η κοπή γίνεται μόνο με επίβλεψη ενηλίκου. Οι δημιουργίες παραμένουν στον φυλλομετρητή και δεν αποστέλλονται σε διακομιστή.</aside>
  </div></div></main>

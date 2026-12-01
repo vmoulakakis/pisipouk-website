@@ -1,3 +1,4 @@
+import { inChildArea } from "./childPrivacy";
 const SUPABASE_URL = "https://gqpbskssrvpfjtujwezc.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_Kcat2PHVjGn32ubiefotfA_iJjCU-B2";
 const INTERNAL_TRAFFIC_KEY = "pisipouk_internal_traffic";
@@ -26,6 +27,7 @@ export function isAnalyticsExcluded() {
 }
 
 export async function excludeThisBrowserFromAnalytics() {
+  if (inChildArea()) return;
   try { localStorage.setItem(INTERNAL_TRAFFIC_KEY,"1"); } catch {}
   try {
     const {session_id,visitor_id}=ids();
@@ -39,12 +41,13 @@ export async function excludeThisBrowserFromAnalytics() {
 }
 
 export function includeThisBrowserInAnalytics() {
+  if (inChildArea()) return;
   try { localStorage.removeItem(INTERNAL_TRAFFIC_KEY); } catch {}
 }
 
 export async function trackEvent(event_type:string, metadata:Record<string,unknown>={}) {
   try {
-    if (isAnalyticsExcluded()) return;
+    if (inChildArea() || /^(?:preschool_|learning_game_|pisi_guide_)/.test(event_type) || isAnalyticsExcluded()) return;
     const {session_id,visitor_id}=ids();
     const u=utm();
     await fetch(`${SUPABASE_URL}/functions/v1/pisipouk-event`,{
@@ -65,6 +68,7 @@ export async function submitLead(input:{
   parent_name:string; phone:string; email?:string; child_age?:string;
   message?:string; gdpr_consent:boolean; page?:string;
 }) {
+  if (inChildArea()) throw new Error("adult_area_required");
   const p=new URLSearchParams(location.search);
   const res=await fetch(`${SUPABASE_URL}/functions/v1/pisipouk-lead`,{
     method:"POST",
@@ -83,6 +87,7 @@ export async function submitLead(input:{
 export async function subscribeParentNotes(input:{
   email:string; first_name?:string; consent:boolean; source?:string;
 }) {
+  if (inChildArea()) throw new Error("adult_area_required");
   const p=new URLSearchParams(location.search);
   const res=await fetch(`${SUPABASE_URL}/functions/v1/pisipouk-subscribe`,{
     method:"POST",
@@ -102,6 +107,7 @@ export async function subscribeParentNotes(input:{
 }
 
 export async function unsubscribeParentNotes(token:string) {
+  if (inChildArea()) throw new Error("adult_area_required");
   const res=await fetch(`${SUPABASE_URL}/functions/v1/pisipouk-subscribe`,{
     method:"POST",
     headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY},

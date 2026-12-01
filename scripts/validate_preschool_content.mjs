@@ -31,7 +31,7 @@ for (const item of catalog.items ?? []) {
   ids.add(item.id);
   if (!allowedTypes.has(item.type)) fail(`Invalid type for ${item.id}: ${item.type}`);
   if (!item.title || !item.skill || !item.href) fail(`Missing title/skill/href for ${item.id}`);
-  if (!String(item.href).startsWith("/")) fail(`Only local hrefs are allowed: ${item.id}`);
+  if (!/^\/(?:learning-games(?:\/|$)|virtual-preschool(?:[\/#?]|$|-(?:grace|world|final)(?:[\/#?]|$))|seasonal-packs(?:\/|$))/.test(String(item.href)) || String(item.href).includes("\\") || /%(?:2f|5c|2e)/i.test(String(item.href)) || String(item.href).includes("..")) fail(`Only approved child routes are allowed: ${item.id}`);
   if (/https?:|javascript:|<script/i.test(String(item.href))) fail(`Unsafe href in ${item.id}`);
 }
 
@@ -50,16 +50,6 @@ for (const [type, count] of Object.entries(counts)) {
 }
 
 const routeSource = fs.readFileSync(routePath, "utf8");
-for (const eventName of [
-  "preschool_grace_open",
-  "preschool_activity_start",
-  "preschool_print",
-  "preschool_weekly_pick",
-  "preschool_challenge_complete",
-]) {
-  if (!routeSource.includes(eventName)) fail(`Analytics event missing from Grace route: ${eventName}`);
-}
-
 if (!routeSource.includes("@page{size:A4 portrait")) fail("A4 print stylesheet is missing.");
 if (!routeSource.includes("SiteLayout")) fail("Grace route must stay inside the existing SiteLayout.");
 

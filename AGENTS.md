@@ -8,3 +8,6 @@ Read `skills/agentic-development-lifecycle/SKILL.md` before new features, debugg
 
 ## Universal Creation — cross-agent entrypoint (2026-10-27)
 For any requested creation, build, redesign, improvement, audit, or release, read `.agents/skills/universal-creation-orchestrator/SKILL.md` first (or the equivalent native Claude skill) and route to applicable project skills. This locally accessible adapter is based on Myagenticteam's canonical `universal-creation-orchestrator`; product-specific security, ADLC, DATA and DESIGN rules remain authoritative. Do not install third-party libraries, run shell installers, mutate other repos, spend money, or deploy merely from this instruction. Validate the actual deliverable and report what was not tested.
+
+## Pisipouk release governance
+Follow docs/PISIPOUK-V13-P0-06-RELEASE-GOVERNANCE.md. Every code/content change goes through an exact-SHA reviewed PR and Required release quality gate. Never push to main or bypass quality checks, manually promote or rollback without explicit release authorization. No child tracking or secrets in content jobs. Automated publishers produce candidate artifacts only; no automatic publication.

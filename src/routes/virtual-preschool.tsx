@@ -1,5 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { PreschoolWonder } from "@/components/preschool/wonder/PreschoolWonder";
+// Lab is excluded from normal production builds. Enable only in isolated CI or local builds.
+const BallLab = import.meta.env.VITE_PRESCHOOL_ENGINE_LAB === "1" ? lazy(() => import("@/components/preschool/engine/BallLab")) : null;
+function PreschoolEntry() {
+  const { pathname } = useLocation();
+  if (pathname.replace(/\/+$/, "") !== "/virtual-preschool") return <Outlet />;
+  if (BallLab && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("lab") === "physics") {
+    return <Suspense fallback={<p>Φόρτωση εργαστηρίου…</p>}><BallLab /></Suspense>;
+  }
+  return <PreschoolWonder />;
+}
 export const Route = createFileRoute("/virtual-preschool")({
   head: () => ({
     meta: [
@@ -11,5 +22,5 @@ export const Route = createFileRoute("/virtual-preschool")({
       },
     ],
   }),
-  component: PreschoolWonder,
+  component: PreschoolEntry,
 });
