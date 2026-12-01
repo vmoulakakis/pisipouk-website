@@ -30,7 +30,8 @@ jobs:
           node scripts/validate_preschool_content.mjs
           node --test tests/unit/release-governance.test.mjs
       - name: Lint scoped application without rewriting tested code
-        run: npx eslint --rule 'prettier/prettier: off' src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
+        run: |
+          npx eslint --rule 'prettier/prettier: off' src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
       - name: Runtime dependency vulnerability gate
         run: npm audit --omit=dev --audit-level=high
       - name: Infinite Play seed and replay tests
