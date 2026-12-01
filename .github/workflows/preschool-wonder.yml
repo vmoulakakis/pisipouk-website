@@ -40,6 +40,8 @@ jobs:
         run: node --experimental-strip-types --test tests/unit/preschool-privacy.test.mjs
       - name: Physical bowling mission and collision tests
         run: node --experimental-strip-types --test tests/unit/preschool-bowling.test.mjs
+      - name: Physical workshop mission and collision tests
+        run: node --experimental-strip-types --test tests/unit/preschool-workshop.test.mjs
       - name: Physics unit tests
         run: npm run test:preschool-physics
       - name: Verify exact normal production build
@@ -63,7 +65,7 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in {1..60}; do if curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null; then break; fi; sleep 1; done
           curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null
-          npx playwright test tests/e2e/preschool-wonder.spec.ts tests/e2e/preschool-infinite.spec.ts tests/e2e/preschool-privacy.spec.ts tests/e2e/preschool-bowling.spec.ts --workers=1
+          npx playwright test tests/e2e/preschool-wonder.spec.ts tests/e2e/preschool-infinite.spec.ts tests/e2e/preschool-privacy.spec.ts tests/e2e/preschool-bowling.spec.ts tests/e2e/preschool-workshop.spec.ts --workers=1
       - name: Build isolated physics lab
         env:
           VITE_PRESCHOOL_ENGINE_LAB: "1"
