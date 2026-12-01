@@ -1,3 +1,4 @@
+import { speakLocalGreek } from "@/lib/childVoice";
 import { loadBabylon } from "./engine/loadBabylon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -73,7 +74,7 @@ const COLORS = ["#ffcf45", "#ff6d8f", "#5bc5ef", "#7c5cf2", "#61c985", "#ff9362"
 
 function getStats():Stats{try{return JSON.parse(localStorage.getItem("pisipouk-v12-stats")||"{}")}catch{return {}}}
 function saveStats(s:Stats){try{localStorage.setItem("pisipouk-v12-stats",JSON.stringify(s))}catch{}}
-function speak(text:string){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="el-GR";u.rate=.9;speechSynthesis.speak(u)}catch{}}
+function speak(text:string){speakLocalGreek(text)}
 
 function makeRng(seed:number){let x=seed||1234567;return()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296}}
 function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}

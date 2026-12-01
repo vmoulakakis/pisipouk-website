@@ -5,8 +5,7 @@ import { Chatbot } from "../chatbot/Chatbot";
 import { SocialShareBar } from "./SocialShareBar";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { PreschoolV15 } from "@/components/preschool/PreschoolV15";
-import { PreschoolInstallV9 } from "@/components/preschool/PreschoolInstallV9";
+import { isChildPath } from "@/lib/childPrivacy";
 import {
   excludeThisBrowserFromAnalytics,
   includeThisBrowserInAnalytics,
@@ -15,9 +14,10 @@ import {
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const loc = useLocation();
-  const isPreschoolKidWorld = loc.pathname === "/virtual-preschool";
+  const isPreschoolKidWorld = isChildPath(loc.pathname);
 
   useEffect(() => {
+    if (isPreschoolKidWorld) return;
     const params = new URLSearchParams(window.location.search);
     const analyticsMode = params.get("analytics");
 
@@ -31,10 +31,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     }
 
     trackEvent("page_view", { title: document.title });
-  }, [loc.pathname, loc.search]);
+  }, [isPreschoolKidWorld, loc.pathname, loc.search]);
 
   if (isPreschoolKidWorld) {
-    return <><PreschoolV15 /><PreschoolInstallV9 /></>;
+    return <main className="min-h-screen">{children}</main>;
   }
 
   return (

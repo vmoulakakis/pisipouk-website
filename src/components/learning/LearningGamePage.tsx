@@ -1,3 +1,4 @@
+import { localGreekVoices } from "@/lib/childVoice";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -102,7 +103,7 @@ function useTeacherVoice(age: Age, childName: string) {
 
     const chooseVoice = () => {
       const voices = synth.getVoices();
-      const greekVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith("el"));
+      const greekVoices = localGreekVoices(voices);
       const femalePattern = /katerina|melina|athina|eleni|maria|sofia|sophia|female|woman/;
 
       const score = (voice: SpeechSynthesisVoice) => {
@@ -121,7 +122,7 @@ function useTeacherVoice(age: Age, childName: string) {
         femalePattern.test((voice.name + " " + voice.voiceURI).toLowerCase()),
       );
 
-      voiceRef.current = [...femaleGreekVoices].sort((a, b) => score(b) - score(a))[0] ?? null;
+      voiceRef.current = [...(femaleGreekVoices.length ? femaleGreekVoices : greekVoices)].sort((a, b) => score(b) - score(a))[0] ?? null;
       setVoiceReady(Boolean(voiceRef.current));
     };
 
@@ -141,10 +142,10 @@ function useTeacherVoice(age: Age, childName: string) {
       const synth = window.speechSynthesis;
       synth.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      if (!voiceRef.current) return;
+      if (!voiceRef.current?.localService) return;
       utterance.lang = "el-GR";
       utterance.voice = voiceRef.current;
-      utterance.volume = 1;
+      utterance.volume = 0.8;
       utterance.rate = TEACHER_VOICE[age].rate;
       utterance.pitch = TEACHER_VOICE[age].pitch;
       synth.speak(utterance);
@@ -205,7 +206,7 @@ function freshRound<T>(key: string, factory: () => T, signature: (value: T) => s
   const storageKey = "pisipouk_round_history_" + key;
   let history: string[] = [];
   try {
-    history = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    history = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
     if (!Array.isArray(history)) history = [];
   } catch {
     history = [];
@@ -217,7 +218,7 @@ function freshRound<T>(key: string, factory: () => T, signature: (value: T) => s
 
   const sig = signature(candidate);
   const nextHistory = [...history.filter((item) => item !== sig), sig].slice(-24);
-  try { localStorage.setItem(storageKey, JSON.stringify(nextHistory)); } catch {}
+  try { sessionStorage.setItem(storageKey, JSON.stringify(nextHistory)); } catch {}
   return candidate;
 }
 
@@ -355,18 +356,7 @@ function GameShell({
   skills: string[];
   parentNote: string;
 }) {
-  const [childName, setChildName] = useState("");
-  const [nameDraft, setNameDraft] = useState("");
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("pisipouk_child_first_name") ?? "";
-      setChildName(stored);
-      setNameDraft(stored);
-    } catch {}
-  }, []);
-
-  const { enabled: voiceEnabled, supported: voiceSupported, voiceReady, speakFeedback, repeatFeedback, activate, disable } = useTeacherVoice(age, childName);
+  const { enabled: voiceEnabled, supported: voiceSupported, voiceReady, speakFeedback, repeatFeedback, activate, disable } = useTeacherVoice(age, "");
 
   useEffect(() => {
     void trackEvent("learning_game_start", { age, title });
@@ -379,15 +369,6 @@ function GameShell({
     }
   }, [age, beat, message, mood, speakFeedback, title]);
 
-  const saveName = () => {
-    const clean = nameDraft.trim().replace(/\s+/g, " ").slice(0, 24);
-    setChildName(clean);
-    setNameDraft(clean);
-    try {
-      if (clean) localStorage.setItem("pisipouk_child_first_name", clean);
-      else localStorage.removeItem("pisipouk_child_first_name");
-    } catch {}
-  };
 
   return (
     <SiteLayout>
@@ -422,24 +403,6 @@ function GameShell({
                 <p className="mt-1 text-xs font-bold leading-5 text-slate-700">{message}</p>
               </div>
 
-              <div className="mt-3 rounded-2xl bg-slate-50 p-2.5 text-left">
-                <label htmlFor={"pisipouk-name-" + title} className="text-[11px] font-black text-[#0b3b82]">Μικρό όνομα παιδιού</label>
-                <div className="mt-1 flex gap-1.5">
-                  <input
-                    id={"pisipouk-name-" + title}
-                    value={nameDraft}
-                    onChange={(event) => setNameDraft(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === "Enter") saveName(); }}
-                    maxLength={24}
-                    placeholder="π.χ. Μαρία"
-                    autoComplete="off"
-                    className="min-w-0 flex-1 rounded-lg border bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-primary"
-                  />
-                  <button type="button" onClick={saveName} className="rounded-lg bg-white px-2 text-[10px] font-black text-primary shadow-sm">ΟΚ</button>
-                </div>
-                <p className="mt-1 text-[9px] leading-4 text-muted-foreground">Μένει μόνο σε αυτή τη συσκευή.</p>
-              </div>
-
               <div className="mt-3 flex flex-col gap-2">
                 {!voiceEnabled ? (
                   <Button
@@ -452,7 +415,7 @@ function GameShell({
                     {!voiceSupported
                       ? "🔇 Δεν υποστηρίζεται φωνή"
                       : !voiceReady
-                        ? "🔇 Η γυναικεία φωνή δεν είναι διαθέσιμη"
+                        ? "🔇 Η τοπική ελληνική φωνή δεν είναι διαθέσιμη"
                         : "🔊 Άκου τη Δασκάλα Κατερίνα"}
                   </Button>
                 ) : (

@@ -1,3 +1,4 @@
+import { stopChildSpeech } from "@/lib/childVoice";
 import { useEffect, useState } from "react";
 import { Volume2, Square, ArrowLeft, ArrowRight } from "lucide-react";
 import story from "@/assets/pisipouk-story.webp";
@@ -105,8 +106,8 @@ export function StoryBook({
     "Πες την ιστορία με αρχή, μέση και δικό σου τέλος.",
   ][age];
   useEffect(() => {
-    speechSynthesis?.getVoices();
-    return () => speechSynthesis?.cancel();
+    
+    return () => stopChildSpeech();
   }, []);
   return (
     <section className="pw-story">
@@ -120,7 +121,7 @@ export function StoryBook({
             key={s.title}
             aria-pressed={i === book}
             onClick={() => {
-              speechSynthesis.cancel();
+              stopChildSpeech();
               setBook(i);
               setPage(0);
               setChoice(null);
@@ -168,7 +169,7 @@ export function StoryBook({
               Ελληνική αφήγηση
             </button>
             <button
-              onClick={() => speechSynthesis.cancel()}
+              onClick={() => stopChildSpeech()}
               aria-label="Διακοπή αφήγησης"
             >
               <Square />
@@ -177,7 +178,7 @@ export function StoryBook({
               aria-label="Προηγούμενη σελίδα"
               disabled={page === 0}
               onClick={() => {
-                speechSynthesis.cancel();
+                stopChildSpeech();
                 setPage(page - 1);
               }}
             >
@@ -187,7 +188,7 @@ export function StoryBook({
               aria-label="Επόμενη σελίδα"
               disabled={page === 4}
               onClick={() => {
-                speechSynthesis.cancel();
+                stopChildSpeech();
                 setPage(page + 1);
               }}
             >

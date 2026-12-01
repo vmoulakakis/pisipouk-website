@@ -17,7 +17,8 @@ for(const [kind,name] of [["feed","Ταΐζω τον Πισιπούκ"],["sort",
   await page.getByRole("button",{name:"Παιχνίδια",exact:true}).click();
   await page.getByRole("button",{name:new RegExp(name,"i")}).click();
   const host=page.getByTestId("legacy-mission");
-  await expect(host).toBeVisible();
+  await expect(host).toHaveAttribute("data-mission-kind",kind);
+  await expect(host.getByRole("dialog")).toBeVisible();
   const read=async()=>buildMission(kind,1,Number(await host.getAttribute("data-mission-seed")));
   const initial=await read();
   if(kind==="feed"){
