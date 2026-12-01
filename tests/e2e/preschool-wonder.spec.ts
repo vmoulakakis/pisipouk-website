@@ -1,3 +1,4 @@
+import { buildMission } from "../../src/components/preschool/engine/infinitePlay.mjs";
 import { test, expect } from "@playwright/test";
 
 const BASE = process.env.PRESCHOOL_BASE_URL || "http://127.0.0.1:4173";
@@ -17,17 +18,21 @@ test.describe("Pisipouk Wonder — isolated virtual preschool redesign", () => {
     expect(errors).toEqual([]);
   });
 
-  test("plays the color activity with gentle feedback and restart", async ({ page }) => {
+  test("plays the color activity with gentle feedback and a new mission", async ({page})=>{
     await page.goto(BASE+"/virtual-preschool");
-    await page.getByRole("button",{name:/Παιχνίδια/}).first().click();
+    await page.getByRole("button",{name:"Παιχνίδια",exact:true}).click();
     await page.getByRole("button",{name:/Το ουράνιο τόξο/}).click();
-    await expect(page.getByText("Βρες το κόκκινο!")).toBeVisible();
-    await page.getByRole("button",{name:"μπλε"}).click();
-    await expect(page.getByText(/δοκιμάσουμε ξανά/i)).toBeVisible();
-    await page.getByRole("button",{name:"κόκκινο"}).click();
-    await expect(page.getByText("Βρες το μπλε!")).toBeVisible();
-    await page.getByRole("button",{name:/Από την αρχή/}).click();
-    await expect(page.getByText("Βρες το κόκκινο!")).toBeVisible();
+    const stage=page.getByTestId("mission-stage");
+    const initial=buildMission("colors",1,Number(await stage.getAttribute("data-mission-seed")));
+    const round=initial.rounds[0];
+    await expect(stage.getByText(round.prompt,{exact:true})).toBeVisible();
+    await stage.locator('[data-answer-id="'+round.options.find(o=>o.id!==round.correct)!.id+'"]').click();
+    await expect(stage.getByText(/δοκιμάσουμε ξανά/i)).toBeVisible();
+    await stage.locator('[data-answer-id="'+round.correct+'"]').click();
+    await expect(stage.getByText("Το ανακάλυψες! ✨")).toBeVisible();
+    await stage.getByRole("button",{name:/Από την αρχή/}).click();
+    const fresh=buildMission("colors",1,Number(await stage.getAttribute("data-mission-seed")));
+    expect(fresh.signature).not.toBe(initial.signature);
   });
 
   test("opens craft steps with a real A4 outline", async ({ page }) => {
@@ -64,32 +69,32 @@ test.describe("Pisipouk Wonder — isolated virtual preschool redesign", () => {
 
 
 test.describe("Full educational regression before production", () => {
-  test("all six games can be finished and restarted", async ({ page }) => {
+  test("all six games can be finished, restarted and reopened with distinct content", async ({page})=>{
     await page.goto(BASE+"/virtual-preschool");
     await page.getByRole("button",{name:/5–6 ετών/}).click();
-    await page.getByRole("button",{name:"Παιχνίδια"}).click();
-    const gamePaths=[
-      {name:"Το ουράνιο τόξο",choices:["κόκκινο","μπλε","κίτρινο"]},
-      {name:"Σχήματα στη φωλιά",choices:["κύκλος","τετράγωνο","τρίγωνο"]},
-      {name:"Το μονοπάτι των μοτίβων",choices:["🔴","⭐","🔴"]},
-      {name:"Ο κήπος με τα μήλα",choices:["5","6","7"]},
-      {name:"Πώς νιώθει ο φίλος μου;",choices:["χαρά","λύπη","έκπληξη"]}
-    ];
-    for(const g of gamePaths){
-      await page.getByRole("button",{name:new RegExp(g.name)}).click();
-      for(const answer of g.choices){
-        await page.getByRole("button",{name:g.name==="Πώς νιώθει ο φίλος μου;"?new RegExp(answer+"$"):answer,exact:g.name!=="Πώς νιώθει ο φίλος μου;"}).click();
+    await page.getByRole("button",{name:"Παιχνίδια",exact:true}).click();
+    const games=[["colors","Το ουράνιο τόξο"],["shapes","Σχήματα στη φωλιά"],["pattern","Το μονοπάτι των μοτίβων"],["count","Ο κήπος με τα μήλα"],["feelings","Πώς νιώθει ο φίλος μου;"],["garden","Μεγαλώνω τον Σπορούλη"]] as const;
+    for(const [kind,name] of games){
+      const open=()=>page.getByRole("button",{name:new RegExp(name.replace(/[?;]/g,"."))}).click();
+      await open();
+      const stage=page.getByTestId("mission-stage");
+      const mission=async()=>buildMission(kind,3,Number(await stage.getAttribute("data-mission-seed")));
+      const initial=await mission();
+      for(const round of initial.rounds){
+        await expect(stage.getByText(round.prompt,{exact:true})).toBeVisible();
+        const choices=stage.locator("[data-answer-id]");
+        await expect(choices).toHaveCount(round.options.length);
+        await stage.locator('[data-answer-id="'+round.correct+'"]').click();
       }
-      await expect(page.getByRole("heading",{name:/Τα κατάφερες/})).toBeVisible();
-      await page.getByRole("button",{name:/Παίζω ξανά/}).click();
-      await expect(page.getByRole("heading",{name:/Τα κατάφερες/})).toHaveCount(0);
+      await expect(stage.getByRole("heading",{name:/Τα κατάφερες/})).toBeVisible();
+      await stage.getByRole("button",{name:/Παίζω ξανά/}).click();
+      const fresh=await mission();
+      expect(fresh.signature).not.toBe(initial.signature);
+      await page.getByRole("button",{name:/Όλα τα παιχνίδια/}).click();
+      await open();
+      expect((await mission()).signature).not.toBe(fresh.signature);
       await page.getByRole("button",{name:/Όλα τα παιχνίδια/}).click();
     }
-    await page.getByRole("button",{name:/Μεγαλώνω τον Σπορούλη/}).click();
-    for(const answer of ["Βάζω τον σπόρο","Ποτίζω λίγο","Βρίσκω το φως","Παρατηρώ το βλαστάρι"]){
-      await page.getByRole("button",{name:new RegExp(answer)}).click();
-    }
-    await expect(page.getByRole("heading",{name:/Τα κατάφερες/})).toBeVisible();
   });
 
   test("all five crafts offer real downloadable SVG and four distinct steps", async ({page})=>{

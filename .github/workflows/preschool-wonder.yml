@@ -5,6 +5,9 @@ on:
       - "src/routes/virtual-preschool.tsx"
       - "src/components/preschool/wonder/**"
       - "src/components/preschool/engine/**"
+      - "src/components/preschool/v15/**"
+      - "tests/unit/preschool-infinite.test.mjs"
+      - "tests/e2e/preschool-infinite.spec.ts"
       - "tests/unit/preschool-physics.test.mjs"
       - "tests/e2e/preschool-engine.spec.ts"
       - "package.json"
@@ -31,6 +34,8 @@ jobs:
         run: npx prettier --write src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
       - name: Lint new preschool files
         run: npx eslint src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
+      - name: Infinite Play seed and replay tests
+        run: node --test tests/unit/preschool-infinite.test.mjs
       - name: Physics unit tests
         run: npm run test:preschool-physics
       - name: Verify normal production build
@@ -54,4 +59,4 @@ jobs:
       - name: Actual child and parent workflows
         env:
           PRESCHOOL_BASE_URL: http://127.0.0.1:4173
-        run: npx playwright test tests/e2e/preschool-wonder.spec.ts tests/e2e/preschool-engine.spec.ts --workers=1
+        run: npx playwright test tests/e2e/preschool-wonder.spec.ts tests/e2e/preschool-engine.spec.ts tests/e2e/preschool-infinite.spec.ts --workers=1
