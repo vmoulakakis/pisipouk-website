@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build-and-play:
-    name: Required release quality gate
+    name: Functional baseline
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -32,8 +32,6 @@ jobs:
       - name: Lint scoped application without rewriting tested code
         run: |
           npx eslint --rule 'prettier/prettier: off' src/components/preschool/wonder src/routes/virtual-preschool.tsx tests/e2e/preschool-wonder.spec.ts
-      - name: Runtime dependency vulnerability gate
-        run: npm audit --omit=dev --audit-level=high
       - name: Infinite Play seed and replay tests
         run: node --test tests/unit/preschool-infinite.test.mjs
       - name: Child privacy unit tests
@@ -77,10 +75,10 @@ jobs:
           trap 'kill "$PID" 2>/dev/null || true' EXIT
           for i in {1..60}; do if curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null; then break; fi; sleep 1; done
           curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null
-          npx playwright test tests/e2e/preschool-engine.spec.ts --workers=1
+          npx playwright test tests/e2e/preschool-engine.spec.ts tests/e2e/preschool-lifecycle.spec.ts --workers=1
       - name: Record successful gate evidence
         run: |
-          echo "All required CI steps succeeded for $(git rev-parse HEAD)" > "$RUNNER_TEMP/release-evidence/result.txt"
+          echo "Functional baseline succeeded for $(git rev-parse HEAD)" > "$RUNNER_TEMP/release-evidence/result.txt"
           cat "$RUNNER_TEMP/release-evidence/result.txt" >> "$GITHUB_STEP_SUMMARY"
       - name: Store release evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -89,3 +87,63 @@ jobs:
           path: ${{ runner.temp }}/release-evidence/
           if-no-files-found: error
           retention-days: 30
+  security:
+    name: Dependency security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+  device-matrix:
+    name: QA matrix (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop-chromium, desktop-firefox, android-chromium-emulated, iphone-webkit-emulated, ipad-webkit-emulated]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Browser gameplay and accessibility
+        env:
+          PROFILE: ${{ matrix.profile }}
+          PRESCHOOL_BASE_URL: http://127.0.0.1:4173
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/ps-matrix.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in {1..60}; do if curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null; then break; fi; sleep 1; done
+          curl -fsS "$PRESCHOOL_BASE_URL/virtual-preschool" >/dev/null
+          npx playwright test --config playwright.qa.config.ts --project "$PROFILE"
+  release:
+    name: Required release quality gate
+    if: always()
+    needs: [build-and-play, security, device-matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed if any required job did not succeed
+        env:
+          FUNCTIONAL: ${{ needs.build-and-play.result }}
+          SECURITY: ${{ needs.security.result }}
+          MATRIX: ${{ needs.device-matrix.result }}
+        run: |
+          test "$FUNCTIONAL" = success
+          test "$SECURITY" = success
+          test "$MATRIX" = success

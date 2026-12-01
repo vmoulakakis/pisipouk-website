@@ -2,12 +2,15 @@ import { loadBabylon } from "./loadBabylon";
 import { createBallPhysics } from "./physics";
 
 export type SceneHandle = { dispose: () => void };
+// Test-lab diagnostics only; no telemetry, no user data, no network.
+export const sceneDiagnostics = { created: 0, disposed: 0, active: 0, lastDisposedEngine: false, lastDisposedScene: false, lastPhysicsBodies: -1 };
 export async function createBallScene(canvas: HTMLCanvasElement, seed: number, signal: AbortSignal, onContact: () => void, onError: () => void): Promise<SceneHandle | undefined> {
   const B = await loadBabylon();
   if (signal.aborted) return;
   const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
   const scene = new B.Scene(engine);
   const physics = createBallPhysics(seed);
+  sceneDiagnostics.created++; sceneDiagnostics.active++;
   let disposed = false;
   let notified = false;
   const resize = () => engine.resize();
@@ -19,7 +22,7 @@ export async function createBallScene(canvas: HTMLCanvasElement, seed: number, s
     canvas.removeEventListener("webglcontextlost", lost);
     engine.stopRenderLoop();
     physics.dispose();
-    try { scene.dispose(); } finally { engine.dispose(); }
+    try { scene.dispose(); } finally { engine.dispose(); sceneDiagnostics.disposed++; sceneDiagnostics.active--; sceneDiagnostics.lastDisposedEngine = !B.Engine.Instances.includes(engine); sceneDiagnostics.lastDisposedScene = scene.isDisposed; sceneDiagnostics.lastPhysicsBodies = physics.world.bodies.length; }
   };
   const lost = (event: Event) => { event.preventDefault(); dispose(); onError(); };
   try {

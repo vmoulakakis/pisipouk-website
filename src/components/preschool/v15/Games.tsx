@@ -12,23 +12,26 @@ function within(x:number,y:number,el:HTMLElement|null){
   return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
 }
 
-function DragThing({children,label,onDrop,disabled=false}:{children:React.ReactNode;label:string;onDrop:(x:number,y:number)=>boolean;disabled?:boolean}){
+function DragThing({children,label,onDrop,onActivate,selected=false,disabled=false}:{children:React.ReactNode;label:string;onDrop:(x:number,y:number)=>boolean;onActivate:()=>void;selected?:boolean;disabled?:boolean}){
   const start=useRef<{x:number;y:number}|null>(null);
   const [delta,setDelta]=useState<{x:number;y:number}|null>(null);
+  const dragged=useRef(false);
   return <button
     className={`pv15-drag ${delta?"dragging":""}`}
     aria-label={label}
+    aria-pressed={selected}
     disabled={disabled}
+    onClick={e=>{if(e.detail===0||!dragged.current)onActivate();dragged.current=false;}}
     style={delta?{transform:`translate3d(${delta.x}px,${delta.y}px,0) scale(1.07)`,zIndex:50}:undefined}
-    onPointerDown={e=>{if(disabled)return;e.currentTarget.setPointerCapture(e.pointerId);start.current={x:e.clientX,y:e.clientY};setDelta({x:0,y:0})}}
+    onPointerDown={e=>{if(disabled)return;dragged.current=false;e.currentTarget.setPointerCapture(e.pointerId);start.current={x:e.clientX,y:e.clientY};setDelta({x:0,y:0})}}
     onPointerCancel={()=>{start.current=null;setDelta(null);}}
     onPointerMove={e=>{if(!start.current||!e.currentTarget.hasPointerCapture(e.pointerId))return;setDelta({x:e.clientX-start.current.x,y:e.clientY-start.current.y})}}
-    onPointerUp={e=>{if(!start.current)return;const ok=onDrop(e.clientX,e.clientY);start.current=null;setDelta(null);if(!ok&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)e.currentTarget.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:240})}}
+    onPointerUp={e=>{if(!start.current)return;const moved=Math.hypot(e.clientX-start.current.x,e.clientY-start.current.y)>6;dragged.current=moved;start.current=null;setDelta(null);if(!moved)return;const ok=onDrop(e.clientX,e.clientY);if(!ok&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)e.currentTarget.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:240})}}
   >{children}</button>
 }
 
 function GameShell({game,mood,message,necklace=[],children,onBack,onReset}:{game:V15Game;mood:PisipoukMood;message:string;necklace?:string[];children:React.ReactNode;onBack:()=>void;onReset:()=>void}){
-  return <div className="pv15-play" role="dialog" aria-label={game.title}>
+  return <div className="pv15-play" role="dialog" aria-modal="true" aria-label={game.title}>
     <div className="pv15-play-bg" style={{backgroundImage:`linear-gradient(180deg,#15244e22,#15244e55),url(${game.cover})`}}/>
     <header className="pv15-playbar">
       <button onClick={onBack}><ArrowLeft/> Πίσω</button>
@@ -64,7 +67,7 @@ function NecklaceGame({game,onBack,mission,onReset}:{game:V15Game;onBack:()=>voi
           {beads.length<mission.goal&&<div className="pv15-hint">Άφησε εδώ τη χάντρα</div>}
         </div>
         <div className="pv15-tray">
-          {colors.map((c,i)=><DragThing key={c} label="Χάντρα" disabled={phase!=="string"} onDrop={(x,y)=>{if(!within(x,y,zone.current))return false;setBeads(v=>[...v,c].slice(0,10));return true}}><Bead color={c} shape={shapes[i%shapes.length]}/></DragThing>)}
+          {colors.map((c,i)=><DragThing key={c} label="Χάντρα" disabled={phase!=="string"||beads.length>=mission.goal} onActivate={()=>setBeads(v=>[...v,c].slice(0,mission.goal))} onDrop={(x,y)=>{if(!within(x,y,zone.current))return false;setBeads(v=>[...v,c].slice(0,mission.goal));return true}}><Bead color={c} shape={shapes[i%shapes.length]}/></DragThing>)}
         </div>
         {beads.length>=mission.goal&&phase==="string"&&<button className="pv15-primary" onClick={()=>setPhase("tie")}><Check/> Δένω το κολιέ</button>}
         {phase==="tie"&&<button className="pv15-primary magic" onClick={()=>setPhase("wear")}><Sparkles/> Το δίνω στον Πισιπούκ</button>}
@@ -95,14 +98,14 @@ function FeedGame({game,onBack,mission,onReset}:{game:V15Game;onBack:()=>void;mi
   const goal=mission.goal;
   const reset=onReset;
   const done=eaten.length>=goal;
+  const feed=(id:string)=>{if(!mission.targets.includes(id)){setMood("think");setMsg("Σήμερα διαλέγουμε: "+menu+".");return;}setEaten(v=>v.includes(id)?v:[...v,id]);setMood("happy");setMsg("Σήμερα διαλέγουμε: "+menu+".");};
   return <GameShell game={game} mood={done?"happy":mood} message={done?"Χόρτασα! Ευχαριστώ που έφτιαξες το πικνίκ μαζί μου.":msg} onBack={onBack} onReset={reset}>
     <div className="pv15-feed-world">
       <div ref={mouth} className="pv15-mouth-target"><span>δώσε εδώ</span></div>
       <div className="pv15-picnic">
-        {mission.order.map(id=>FOODS.find(f=>f.id===id)!).map(f=>!eaten.includes(f.id)&&<DragThing key={f.id} label={f.label} disabled={done} onDrop={(x,y)=>{
+        {mission.order.map(id=>FOODS.find(f=>f.id===id)!).map(f=>!eaten.includes(f.id)&&<DragThing key={f.id} label={f.label} disabled={done} onActivate={()=>feed(f.id)} onDrop={(x,y)=>{
           if(!within(x,y,mouth.current))return false;
-          if(!mission.targets.includes(f.id)){setMood("think");setMsg("Σήμερα διαλέγουμε: "+menu+".");return true}
-          setEaten(v=>v.includes(f.id)?v:[...v,f.id]);setMood("happy");setMsg("Σήμερα διαλέγουμε: "+menu+".");return true;
+          feed(f.id);return true;
         }}><Food id={f.id} color={f.color}/><small>{f.label}</small></DragThing>)}
       </div>
       {done&&<div className="pv15-reward">🍎 Δοκίμασες διαφορετικά φαγητά με τον Πισιπούκ.</div>}
@@ -129,16 +132,17 @@ function SortGame({game,onBack,mission,onReset}:{game:V15Game;onBack:()=>void;mi
   const reset=onReset;
   const items=mission.targets.map(id=>SORT.find(o=>o.id===id)!);
   const done=placed.length===items.length;
+  const [selected,setSelected]=useState<string|null>(null);
+  const place=(id:string,target:string)=>{const o=items.find(item=>item.id===id);if(!o||placed.includes(id))return;if(target!==o.c){setMood("think");setMsg("Κοίτα ξανά. Πού βλέπεις το ίδιο χρώμα;");return;}setPlaced(v=>v.includes(id)?v:[...v,id]);setSelected(null);setMood("happy");setMsg("Ναι! Ίδιο χρώμα.");};
   return <GameShell game={game} mood={done?"happy":mood} message={done?"Τα βρήκες όλα! Κάθε χρώμα βρήκε το σπίτι του.":msg} onBack={onBack} onReset={reset}>
     <div className="pv15-sort-world">
-      <div className="pv15-loose-objects">{items.filter(o=>!placed.includes(o.id)).map(o=><DragThing key={o.id} label={o.label} onDrop={(x,y)=>{
+      <div className="pv15-loose-objects">{items.filter(o=>!placed.includes(o.id)).map(o=><DragThing key={o.id} label={o.label} selected={selected===o.id} onActivate={()=>{setSelected(o.id);setMsg("Διάλεξε το καλάθι με το ίδιο χρώμα.");}} onDrop={(x,y)=>{
         const target=(Object.keys(refs) as Array<keyof typeof refs>).find(k=>within(x,y,refs[k].current));
         if(!target)return false;
-        if(target!==o.c){setMood("think");setMsg("Κοίτα ξανά. Πού βλέπεις το ίδιο χρώμα;");return true}
-        setPlaced(v=>v.includes(o.id)?v:[...v,o.id]);setMood("happy");setMsg("Ναι! Ίδιο χρώμα.");return true;
+        place(o.id,target);return true;
       }}><SortObject type={o.type}/></DragThing>)}</div>
       <div className="pv15-baskets">
-        {mission.order.map(id=>{const key=id as keyof typeof refs;return <div key={id} ref={refs[key]} className={"pv15-basket "+id}><span/><b>{{red:"ΚΟΚΚΙΝΟ",blue:"ΜΠΛΕ",yellow:"ΚΙΤΡΙΝΟ"}[key]}</b></div>})}
+        {mission.order.map(id=>{const key=id as keyof typeof refs;return <div key={id} ref={refs[key]} className={"pv15-basket "+id}><button type="button" className="pv15-basket-choice" aria-label={{red:"Κόκκινο καλάθι",blue:"Μπλε καλάθι",yellow:"Κίτρινο καλάθι"}[key]} onClick={()=>{if(selected)place(selected,key);}}><span/><b>{{red:"ΚΟΚΚΙΝΟ",blue:"ΜΠΛΕ",yellow:"ΚΙΤΡΙΝΟ"}[key]}</b></button></div>})}
       </div>
       {done&&<div className="pv15-reward">🌈 Ο κόσμος έγινε πιο τακτοποιημένος.</div>}
     </div>

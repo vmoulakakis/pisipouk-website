@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createBallScene } from "./scene";
+import { createBallScene, sceneDiagnostics } from "./scene";
 export default function BallLab() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [seed, setSeed] = useState(1);
@@ -7,6 +7,7 @@ export default function BallLab() {
   useEffect(() => {
     if (!canvas.current) return;
     const abort = new AbortController();
+    Object.defineProperty(window,"__pisipoukLabDiagnostics",{value:sceneDiagnostics,configurable:true});
     const update = (value: typeof status) => { if (!abort.signal.aborted) setStatus(value); };
     createBallScene(canvas.current, seed, abort.signal, () => update("contact"), () => update("error"))
       .then(handle => { if (handle) setStatus(prev => abort.signal.aborted || prev !== "loading" ? prev : "ready"); })
