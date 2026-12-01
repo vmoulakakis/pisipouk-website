@@ -103,6 +103,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - name: Complete dependency audit including development and build toolchain
+        run: npm audit --include=dev --audit-level=high
   device-matrix:
     name: QA matrix (${{ matrix.profile }})
     runs-on: ubuntu-latest
