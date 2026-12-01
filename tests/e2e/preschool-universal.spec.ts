@@ -42,7 +42,7 @@ test("accessibility serious and critical findings block",async({page})=>{
  await page.goto(BASE+"/virtual-preschool");await expect(page.getByRole("heading",{name:/μαγική ανακάλυψη/i})).toBeVisible();
  for(const step of [0,1]){
   if(step){await page.getByRole("button",{name:"Παιχνίδια",exact:true}).click();await page.getByRole("button",{name:/Το ουράνιο τόξο/}).click();}
-  const result=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  const result=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze();
   expect(result.violations.filter(v=>v.impact==="serious"||v.impact==="critical").map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
  }
 });

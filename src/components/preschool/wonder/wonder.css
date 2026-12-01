@@ -175,3 +175,16 @@
 .ps-game-illustration:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#fff4ce66,#ffffff05)}
 .ps-scene-sticker{position:relative;z-index:2;display:grid;place-items:center;width:94px;height:94px;background:#fffaf2e8;border:3px solid white;border-radius:30px;font-size:56px;box-shadow:0 6px 16px #2e38562e;transform:rotate(-7deg)}
 @media(max-width:470px){.ps-scene-sticker{width:69px;height:69px;font-size:40px;border-radius:20px}}
+
+/* P0-09: contrast tokens and stationary interactive hit targets. */
+.ps-wonder .ps-age-picker>span{color:#684318}
+.ps-wonder .ps-hero-action,.ps-wonder .ps-primary{background:#a33f29;color:#fff;box-shadow:0 6px 0 #77301e;transition:box-shadow .2s,background .2s;transform:none}
+.ps-wonder .ps-hero-action:hover,.ps-wonder .ps-primary:hover{background:#873522;transform:none;box-shadow:0 6px 0 #77301e}
+.ps-wonder .ps-room-body small,.ps-wonder .ps-game-card small,.ps-wonder .ps-game-meta span,.ps-wonder .ps-steps-card>small{color:#70483f}
+.ps-wonder .ps-eyebrow{color:#853c3c}
+.ps-wonder .ps-color-choice b{background:#fff;color:#29314c;text-shadow:none;padding:3px 9px;border-radius:10px}
+.ps-wonder .ps-game-card>b,.ps-wonder .ps-craft-card>b,.ps-wonder .ps-room-body b{color:#235e48}
+.ps-wonder .ps-step-indicator button.active{background:#34684a;color:#fff}
+.ps-wonder .ps-step-focus>span{color:#356044}
+.ps-wonder button:focus-visible,.ps-wonder a:focus-visible{outline:3px solid #253654;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.ps-wonder button:hover,.ps-wonder button:active{transform:none!important}.ps-wonder .ps-age-picker button[aria-pressed=true]{transform:none!important}}

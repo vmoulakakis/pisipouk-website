@@ -60,3 +60,9 @@ test("adult website tracking still works outside protected routes, with syntheti
  await page.getByRole("button",{name:/Το ουράνιο τόξο/}).click();
  expect(events.length).toBe(count);
 });
+
+test("November child route renders its own content instead of the parent shell",async({page})=>{
+ await page.goto(BASE+"/virtual-preschool/november-17-activities");
+ await expect(page.getByRole("heading",{name:/17 Νοεμβρίου|Πολυτεχνείο|Ειρήνη/i}).first()).toBeVisible();
+ await expect(page.getByRole("heading",{name:/μαγική ανακάλυψη/i})).toHaveCount(0);
+});
