@@ -104,7 +104,9 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - name: Complete dependency audit including development and build toolchain
-        run: npm audit --include=dev --audit-level=high
+        run: npm audit --include=dev --audit-level=moderate
+      - name: Development dependency compatibility smoke tests
+        run: node --test tests/unit/development-supply-chain.test.mjs
   device-matrix:
     name: QA matrix (${{ matrix.profile }})
     runs-on: ubuntu-latest
