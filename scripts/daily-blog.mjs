@@ -1,6 +1,5 @@
 import fs from 'node:fs';
-const token = process.env.GITHUB_TOKEN;
-if (!token) throw Error('Missing GITHUB_TOKEN');
+import { requestArticle } from './blog-inference.mjs';
 const file='src/content/blogArticles.ts';
 let content=fs.readFileSync(file,'utf8');
 const date=new Date().toISOString().slice(0,10);
@@ -13,10 +12,7 @@ const seasonal=({1:'χειμερινό παιχνίδι',2:'απόκριες κ�
 const slugs=[...content.matchAll(/slug:\s*"([^"]+)"/g)].map(x=>x[1]);
 const system='Είσαι επιστημονικά προσεκτικός Έλληνας επιμελητής προσχολικής αγωγής. Μόνο ελληνικό κείμενο, αποκλειστικά ηλικίες 2,5–6 και γονείς. Μη γράφεις πρόσφατες ειδήσεις ή ανακοινώσεις χωρίς επαληθεύσιμη τρέχουσα πηγή. Όχι ιατρικές διαγνώσεις. Προτίμησε χρηστικές δραστηριότητες χαμηλού κόστους. Επέστρεψε αποκλειστικά ένα JSON object.';
 const user=JSON.stringify({task:'Φτιάξε ένα διαφορετικό υψηλής ποιότητας άρθρο 450-650 ελληνικών λέξεων με πρακτικά βήματα, απλό ελκυστικό ύφος, χωρίς παραπλανητικές διαβεβαιώσεις, τίτλο SEO και οργανική λέξη-κλειδί. Μην επαναλάβεις υπάρχον θέμα. Πηγές να είναι αληθινές δημόσιες έγκυρες URL που γνωρίζεις με υψηλή βεβαιότητα (π.χ. CDC NAEYC), χωρίς επινοημένα links.',date,seasonal,existingSlugs:slugs,requiredJsonKeys:['slug','title','seoTitle','metaDescription','excerpt','tag','keywords','intro','sections','faq','sources'],constraints:'slug ascii lowercase hyphen, seoTitle < 70 chars, metaDescription 115-165 chars, sections array each {heading,paragraphs:string[],bullets?:string[]}, faq array {question,answer}, sources array {label,url}; minimum 4 sections; 2 FAQ; minimum 2 sources; no publishedAt fields'});
-const response=await fetch('https://models.github.ai/inference/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({model:'openai/gpt-4.1',messages:[{role:'system',content:system},{role:'user',content:user}],temperature:0.6,max_tokens:4000,response_format:{type:'json_object'}})});
-if(!response.ok)throw Error('GitHub Models inference HTTP '+response.status+' '+(await response.text()).slice(0,400));
-const raw=(await response.json()).choices?.[0]?.message?.content;
-const a=JSON.parse(raw);
+const a=await requestArticle([{role:'system',content:system},{role:'user',content:user}]);
 for(const k of ['slug','title','seoTitle','metaDescription','excerpt','tag','intro'])if(typeof a[k]!=='string'||!a[k].trim())throw Error('Invalid '+k);
 if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.slug)||slugs.includes(a.slug))throw Error('Duplicate/invalid slug');
 if(!Array.isArray(a.sections)||a.sections.length<4||!Array.isArray(a.faq)||!Array.isArray(a.sources)||a.sources.length<2||!Array.isArray(a.keywords))throw Error('Invalid arrays');
