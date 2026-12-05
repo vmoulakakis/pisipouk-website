@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  models: read
 concurrency:
   group: pisipouk-daily-blog
   cancel-in-progress: false
@@ -21,9 +20,13 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - name: Test article inference error handling
+        run: node --test scripts/blog-inference.test.mjs
       - name: Generate unique Greek parent article
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BLOG_AI_API_KEY: ${{ secrets.BLOG_AI_API_KEY }}
+          BLOG_AI_BASE_URL: ${{ vars.BLOG_AI_BASE_URL }}
+          BLOG_AI_MODEL: ${{ vars.BLOG_AI_MODEL }}
         run: node scripts/daily-blog.mjs
       - name: Build and validate before publishing
         run: |
