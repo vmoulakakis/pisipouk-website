@@ -50,6 +50,7 @@ import { Route as LearningGamesSizeOrderRouteImport } from './routes/learning-ga
 import { Route as LearningGamesSnakeRouteImport } from './routes/learning-games.snake'
 import { Route as LearningGamesSortRouteImport } from './routes/learning-games.sort'
 import { Route as SeasonalPacksSeasonRouteImport } from './routes/seasonal-packs_.$season'
+import { Route as VirtualPreschoolNovember17ActivitiesRouteImport } from './routes/virtual-preschool/november-17-activities'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -258,6 +259,12 @@ const SeasonalPacksSeasonRoute = SeasonalPacksSeasonRouteImport.update({
   path: '/seasonal-packs/$season',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VirtualPreschoolNovember17ActivitiesRoute =
+  VirtualPreschoolNovember17ActivitiesRouteImport.update({
+    id: '/november-17-activities',
+    path: '/november-17-activities',
+    getParentRoute: () => VirtualPreschoolRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -282,7 +289,7 @@ export interface FileRoutesByFullPath {
   '/safety-care': typeof SafetyCareRoute
   '/seasonal-packs': typeof SeasonalPacksRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/virtual-preschool': typeof VirtualPreschoolRoute
+  '/virtual-preschool': typeof VirtualPreschoolRouteWithChildren
   '/virtual-preschool-final': typeof VirtualPreschoolFinalRoute
   '/virtual-preschool-grace': typeof VirtualPreschoolGraceRoute
   '/virtual-preschool-world': typeof VirtualPreschoolWorldRoute
@@ -300,6 +307,7 @@ export interface FileRoutesByFullPath {
   '/learning-games/snake': typeof LearningGamesSnakeRoute
   '/learning-games/sort': typeof LearningGamesSortRoute
   '/seasonal-packs/$season': typeof SeasonalPacksSeasonRoute
+  '/virtual-preschool/november-17-activities': typeof VirtualPreschoolNovember17ActivitiesRoute
   '/learning-games/': typeof LearningGamesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -324,7 +332,7 @@ export interface FileRoutesByTo {
   '/safety-care': typeof SafetyCareRoute
   '/seasonal-packs': typeof SeasonalPacksRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/virtual-preschool': typeof VirtualPreschoolRoute
+  '/virtual-preschool': typeof VirtualPreschoolRouteWithChildren
   '/virtual-preschool-final': typeof VirtualPreschoolFinalRoute
   '/virtual-preschool-grace': typeof VirtualPreschoolGraceRoute
   '/virtual-preschool-world': typeof VirtualPreschoolWorldRoute
@@ -342,6 +350,7 @@ export interface FileRoutesByTo {
   '/learning-games/snake': typeof LearningGamesSnakeRoute
   '/learning-games/sort': typeof LearningGamesSortRoute
   '/seasonal-packs/$season': typeof SeasonalPacksSeasonRoute
+  '/virtual-preschool/november-17-activities': typeof VirtualPreschoolNovember17ActivitiesRoute
   '/learning-games': typeof LearningGamesIndexRoute
 }
 export interface FileRoutesById {
@@ -368,7 +377,7 @@ export interface FileRoutesById {
   '/safety-care': typeof SafetyCareRoute
   '/seasonal-packs': typeof SeasonalPacksRoute
   '/unsubscribe': typeof UnsubscribeRoute
-  '/virtual-preschool': typeof VirtualPreschoolRoute
+  '/virtual-preschool': typeof VirtualPreschoolRouteWithChildren
   '/virtual-preschool-final': typeof VirtualPreschoolFinalRoute
   '/virtual-preschool-grace': typeof VirtualPreschoolGraceRoute
   '/virtual-preschool-world': typeof VirtualPreschoolWorldRoute
@@ -386,6 +395,7 @@ export interface FileRoutesById {
   '/learning-games/snake': typeof LearningGamesSnakeRoute
   '/learning-games/sort': typeof LearningGamesSortRoute
   '/seasonal-packs_/$season': typeof SeasonalPacksSeasonRoute
+  '/virtual-preschool/november-17-activities': typeof VirtualPreschoolNovember17ActivitiesRoute
   '/learning-games/': typeof LearningGamesIndexRoute
 }
 export interface FileRouteTypes {
@@ -431,6 +441,7 @@ export interface FileRouteTypes {
     | '/learning-games/snake'
     | '/learning-games/sort'
     | '/seasonal-packs/$season'
+    | '/virtual-preschool/november-17-activities'
     | '/learning-games/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/learning-games/snake'
     | '/learning-games/sort'
     | '/seasonal-packs/$season'
+    | '/virtual-preschool/november-17-activities'
     | '/learning-games'
   id:
     | '__root__'
@@ -516,6 +528,7 @@ export interface FileRouteTypes {
     | '/learning-games/snake'
     | '/learning-games/sort'
     | '/seasonal-packs_/$season'
+    | '/virtual-preschool/november-17-activities'
     | '/learning-games/'
   fileRoutesById: FileRoutesById
 }
@@ -542,7 +555,7 @@ export interface RootRouteChildren {
   SafetyCareRoute: typeof SafetyCareRoute
   SeasonalPacksRoute: typeof SeasonalPacksRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
-  VirtualPreschoolRoute: typeof VirtualPreschoolRoute
+  VirtualPreschoolRoute: typeof VirtualPreschoolRouteWithChildren
   VirtualPreschoolFinalRoute: typeof VirtualPreschoolFinalRoute
   VirtualPreschoolGraceRoute: typeof VirtualPreschoolGraceRoute
   VirtualPreschoolWorldRoute: typeof VirtualPreschoolWorldRoute
@@ -838,6 +851,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeasonalPacksSeasonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/virtual-preschool/november-17-activities': {
+      id: '/virtual-preschool/november-17-activities'
+      path: '/november-17-activities'
+      fullPath: '/virtual-preschool/november-17-activities'
+      preLoaderRoute: typeof VirtualPreschoolNovember17ActivitiesRouteImport
+      parentRoute: typeof VirtualPreschoolRoute
+    }
   }
 }
 
@@ -887,6 +907,18 @@ const LearningGamesRouteWithChildren = LearningGamesRoute._addFileChildren(
   LearningGamesRouteChildren,
 )
 
+interface VirtualPreschoolRouteChildren {
+  VirtualPreschoolNovember17ActivitiesRoute: typeof VirtualPreschoolNovember17ActivitiesRoute
+}
+
+const VirtualPreschoolRouteChildren: VirtualPreschoolRouteChildren = {
+  VirtualPreschoolNovember17ActivitiesRoute:
+    VirtualPreschoolNovember17ActivitiesRoute,
+}
+
+const VirtualPreschoolRouteWithChildren =
+  VirtualPreschoolRoute._addFileChildren(VirtualPreschoolRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -910,7 +942,7 @@ const rootRouteChildren: RootRouteChildren = {
   SafetyCareRoute: SafetyCareRoute,
   SeasonalPacksRoute: SeasonalPacksRoute,
   UnsubscribeRoute: UnsubscribeRoute,
-  VirtualPreschoolRoute: VirtualPreschoolRoute,
+  VirtualPreschoolRoute: VirtualPreschoolRouteWithChildren,
   VirtualPreschoolFinalRoute: VirtualPreschoolFinalRoute,
   VirtualPreschoolGraceRoute: VirtualPreschoolGraceRoute,
   VirtualPreschoolWorldRoute: VirtualPreschoolWorldRoute,

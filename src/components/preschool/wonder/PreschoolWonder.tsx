@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { clearPreschoolLocalData } from "@/lib/childPrivacy";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
- ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Compass, Download, Heart, Home, Palette, Play, Printer, RotateCcw, Scissors, Sparkles,
- Sprout, Volume2, Users, Puzzle, X
+ ArrowLeft, ArrowRight, BookOpen, Compass, Download, Heart, Home, Palette, Play, Printer, RotateCcw, Scissors, Sparkles,
+ Volume2, Users, Puzzle, X
 } from "lucide-react";
 import exteriorScene from "@/assets/pisipouk-exterior.webp";
 import classroomScene from "@/assets/pisipouk-classroom.webp";
@@ -13,79 +14,66 @@ import { PreschoolWorld } from "../world/World";
 import { speak } from "../world/Game";
 import { AGE_PATHS, CRAFTS, type CraftId, type PreschoolAge, craftSvg, saveCraftTemplate } from "./curriculum";
 import "./wonder.css";
+import { nextMission, type Mission } from "../engine/infinitePlay.mjs";
+import { wonderGames, recoveredGames, AGE_MAP, type GameKind } from "../unified/catalog";
+import type { V15Game } from "../v15/catalog";
+import { FamilyMissions } from "../unified/FamilyMissions";
+const RecoveredPlayer = lazy(() => import("../unified/RecoveredPlayer"));
+const MagicBowling = lazy(() => import("../engine/MagicBowling"));
+const Workshop3D=lazy(()=>import("../engine/Workshop3D"));
 
-type Area = "home" | "games" | "crafts" | "drawing" | "stories" | "village" | "nov17";
-type GameKind = "colors" | "shapes" | "pattern" | "count" | "feelings" | "garden";
-const GAME_LIBRARY: {id:GameKind;title:string;detail:string;icon:string;from:PreschoolAge;area:string}[] = [
- {id:"colors",title:"Το ουράνιο τόξο",detail:"Διάλεξε το σωστό χρώμα",icon:"🌈",from:0,area:"Χρώματα"},
- {id:"shapes",title:"Σχήματα στη φωλιά",detail:"Βρες ποιο σχήμα ταιριάζει",icon:"🔵",from:0,area:"Οπτική διάκριση"},
- {id:"garden",title:"Μεγαλώνω τον Σπορούλη",detail:"Χώμα, νερό, ήλιος και φροντίδα",icon:"🌱",from:0,area:"Φύση"},
- {id:"feelings",title:"Πώς νιώθει ο φίλος μου;",detail:"Μαθαίνω να αναγνωρίζω συναισθήματα",icon:"💛",from:1,area:"Συναισθήματα"},
- {id:"pattern",title:"Το μονοπάτι των μοτίβων",detail:"Ποιο έρχεται μετά;",icon:"🧩",from:1,area:"Σκέψη"},
- {id:"count",title:"Ο κήπος με τα μήλα",detail:"Μετράω παίζοντας",icon:"🍎",from:2,area:"Μαθηματικά"}
-];
+type Area = "home" | "games" | "crafts" | "drawing" | "stories" | "village" | "nov17" | "family";
 const SCENES:Record<GameKind,string>={
  colors:exteriorScene,shapes:classroomScene,garden:arrivalScene,
  feelings:storyScene,pattern:classroomScene,count:exteriorScene
 };
 const ROOM_SCENES:Record<Area,string>={
  home:exteriorScene,games:arrivalScene,crafts:classroomScene,
- drawing:classroomScene,stories:storyScene,village:exteriorScene
+ drawing:classroomScene,stories:storyScene,village:exteriorScene,nov17:storyScene,family:arrivalScene
 };
-const PALETTE=[
- {name:"κόκκινο",color:"#e85362",emoji:"🍎"},
- {name:"μπλε",color:"#368bd7",emoji:"🫐"},
- {name:"κίτρινο",color:"#efbc29",emoji:"🌞"},
- {name:"πράσινο",color:"#43a56a",emoji:"🍀"}
-];
-const SHAPES=[{name:"κύκλος",icon:"●",css:"circle"},{name:"τετράγωνο",icon:"■",css:"square"},{name:"τρίγωνο",icon:"▲",css:"triangle"}];
-const FEELINGS=[{name:"χαρά",face:"😄",question:"Ο Πισιπούκ πήρε μια ζεστή αγκαλιά. Πώς νιώθει;",correct:0},
- {name:"λύπη",face:"😢",question:"Η μικρή αρκούδα έχασε το παιχνίδι της. Πώς νιώθει;",correct:1},
- {name:"έκπληξη",face:"😮",question:"Μια πεταλούδα προσγειώθηκε ξαφνικά στη μύτη του! Πώς νιώθει;",correct:2}];
-
 function TextToSpeech({text}:{text:string}){
  const [state,setState]=useState("");
  return <div className="ps-speak"><button type="button" onClick={()=>speak(text,setState)} aria-label="Άκουσε τις οδηγίες στα ελληνικά"><Volume2 size={20}/> Άκουσέ το</button>{state&&<small role="status">{state}</small>}</div>;
 }
-function GameRoom({age}:{age:PreschoolAge}){
- const [current,setCurrent]=useState<GameKind|null>(null);
- const games=GAME_LIBRARY.filter(x=>x.from<=age);
+function GameRoom({age,openRecovered}:{age:PreschoolAge;openRecovered:(g:V15Game)=>void}){
+ const [current,setCurrent]=useState<{kind:GameKind;mission:Mission}|null>(null);
+ const games=wonderGames(age);
+ const [bowling,setBowling]=useState(false);
+ const [workshop,setWorkshop]=useState<"catch"|"build"|null>(null);
+ if(workshop)return <Suspense fallback={<div role="status">Φόρτωση 3D… <button className="ps-back" onClick={()=>setWorkshop(null)}>Όλα τα παιχνίδια</button></div>}><Workshop3D kind={workshop} age={age} onBack={()=>setWorkshop(null)}/></Suspense>;
+ if(bowling)return <Suspense fallback={<div role="status">Φόρτωση 3D… <button className="ps-back" onClick={()=>setBowling(false)}>Όλα τα παιχνίδια</button></div>}><MagicBowling age={age} onBack={()=>setBowling(false)}/></Suspense>;
  return <section className="ps-section" aria-label="Διαδραστικά παιχνίδια">
    <div className="ps-section-title"><span className="ps-eyebrow">ΠΑΙΖΩ ΚΑΙ ΑΝΑΚΑΛΥΠΤΩ</span><h2>Διάλεξε μια μικρή περιπέτεια</h2><p>Πραγματικό παιχνίδι με άγγιγμα ή πληκτρολόγιο, χωρίς χρονόμετρα ή βαθμολογίες.</p></div>
-   {current ? <div className="ps-lab"><button className="ps-back" onClick={()=>setCurrent(null)}><ArrowLeft/> Όλα τα παιχνίδια</button><GameActivity key={current+"-"+age} kind={current} age={age}/></div> :
-   <div className="ps-game-grid">{games.map(g=><button key={g.id} className="ps-game-card" onClick={()=>setCurrent(g.id)}><span className="ps-game-illustration" aria-hidden="true"><img src={SCENES[g.id]} alt="" loading="lazy"/><span className="ps-scene-sticker">{g.icon}</span></span><small>{g.area}</small><strong>{g.title}</strong><span>{g.detail}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}</div>}
+   {current ? <div className="ps-lab"><button className="ps-back" onClick={()=>setCurrent(null)}><ArrowLeft/> Όλα τα παιχνίδια</button><GameActivity key={current.kind+"-"+age} initialMission={current.mission}/></div> :
+   <div className="ps-game-grid"><button className="ps-game-card" onClick={()=>setBowling(true)}><span className="ps-game-illustration" aria-hidden="true"><img src={exteriorScene} alt="" loading="lazy"/><span className="ps-scene-sticker">3D</span></span><small>Φυσική κίνηση · G01</small><strong>Οι μαγικές μπάλες</strong><span>Σημάδεψε και κύλησε την μπάλα για να ρίξεις τον πύργο.</span><b>Παίζω 3D <ArrowRight size={18}/></b></button>{age>=1&&<button className="ps-game-card" onClick={()=>setWorkshop("catch")}><span className="ps-game-illustration" aria-hidden="true"><img src={classroomScene} alt="" loading="lazy"/><span className="ps-scene-sticker">3D</span></span><small>Φυσική κίνηση · G15</small><strong>Τα σχήματα στον ουρανό</strong><span>Μετακίνησε το καλάθι και πιάσε τα σχήματα που πέφτουν.</span><b>Παίζω 3D <ArrowRight size={18}/></b></button>}{age>=2&&<button className="ps-game-card" onClick={()=>setWorkshop("build")}><span className="ps-game-illustration" aria-hidden="true"><img src={arrivalScene} alt="" loading="lazy"/><span className="ps-scene-sticker">3D</span></span><small>Κατασκευές · G22</small><strong>Χτίζω το χωριό</strong><span>Άφησε τα τουβλάκια να πέσουν και χτίσε σύμφωνα με τα περιγράμματα.</span><b>Παίζω 3D <ArrowRight size={18}/></b></button>}{games.map(g=><button key={g.id} className="ps-game-card" onClick={()=>setCurrent({kind:g.id,mission:nextMission(g.id,age)})}><span className="ps-game-illustration" aria-hidden="true"><img src={SCENES[g.id]} alt="" loading="lazy"/><span className="ps-scene-sticker">{g.icon}</span></span><small>{g.area}</small><strong>{g.title}</strong><span>{g.detail}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}{recoveredGames(age).map(g=><button key={"v15-"+g.id} className="ps-game-card" onClick={()=>openRecovered(g)}><span className="ps-game-illustration" aria-hidden="true"><img src={g.cover} alt="" loading="lazy"/></span><small>{g.skill}</small><strong>{g.title}</strong><span>{g.intro}</span><b>Παίζω <ArrowRight size={18}/></b></button>)}</div>}
  </section>;
 }
-function GameActivity({kind,age}:{kind:GameKind;age:PreschoolAge}){
+function GameActivity({initialMission}:{initialMission:Mission}){
+ const [mission,setMission]=useState(initialMission);
  const [step,setStep]=useState(0);
- const [,setSelected]=useState("");
  const [message,setMessage]=useState("");
- const choices=age===0?2:age===1?3:4;
- const solved=kind==="garden"?step===4:step>= (age===0?2:3);
- const targetColor=PALETTE[step%choices];
- const targetShape=SHAPES[step%SHAPES.length];
- const countGoal=Math.min(2+step+age,7);
- const feelings=FEELINGS[step%FEELINGS.length];
- const pattern=step%2===0?["🔴","🔵","🔴","🔵"]:["⭐","🌿","🌿","⭐","🌿","🌿"];
- const expected=step%2===0?"🔴":"⭐";
- const reset=()=>{setStep(0);setSelected("");setMessage("");};
- const succeed=()=>{setMessage("Το ανακάλυψες! ✨");setSelected("");setStep(v=>v+1);};
- const tryChoice=(right:boolean)=>{if(right)succeed();else setMessage("Ας δοκιμάσουμε ξανά. Κοίτα προσεκτικά!");};
- const titles:Record<GameKind,string>={colors:"Τα χρώματα της φύσης",shapes:"Τα σχήματα στον κήπο",pattern:"Το μυστικό μοτίβο",count:"Μετράω τα μήλα",feelings:"Μαθαίνω τα συναισθήματα",garden:"Ο Σπορούλης μεγαλώνει"};
- const prompt= kind==="colors"?`Βρες το ${targetColor.name}!`:kind==="shapes"?`Βρες το ${targetShape.name}!`:kind==="pattern"?"Τι έρχεται μετά στο μοτίβο;":kind==="count"?`Πόσα μήλα βλέπεις;`:kind==="feelings"?feelings.question:"Τι χρειάζεται ο Σπορούλης τώρα;";
- return <div className="ps-game-stage"><div className="ps-game-meta"><span>ΠΑΙΧΝΙΔΙ ΕΞΕΡΕΥΝΗΣΗΣ</span><button onClick={reset}><RotateCcw size={17}/> Από την αρχή</button></div>
-   <h3>{titles[kind]}</h3>
-   {solved ? <div className="ps-win" role="status"><span aria-hidden="true">🌟 🐻 🌟</span><h4>Τα κατάφερες με τον δικό σου τρόπο!</h4><p>Ποιο μέρος θέλεις να δοκιμάσεις ξανά ή να φτιάξεις με αληθινά υλικά;</p><button className="ps-primary" onClick={reset}><RotateCcw/> Παίζω ξανά</button></div> : <>
-   <div className="ps-game-request"><p>{prompt}</p><TextToSpeech text={prompt}/></div>
-   {kind==="colors"&&<div className="ps-choices">{PALETTE.slice(0,choices).map(c=><button key={c.name} className="ps-color-choice" aria-label={c.name} onClick={()=>tryChoice(c.name===targetColor.name)} style={{background:c.color}}><span>{c.emoji}</span><b>{c.name}</b></button>)}</div>}
-   {kind==="shapes"&&<div className="ps-choices">{SHAPES.slice(0,age===0?2:3).map(c=><button key={c.name} className="ps-shape-choice" onClick={()=>tryChoice(c.name===targetShape.name)}><span aria-hidden="true">{c.icon}</span><b>{c.name}</b></button>)}</div>}
-   {kind==="pattern"&&<><div className="ps-pattern-line" aria-label="Μοτίβο">{pattern.map((v,i)=><span key={i}>{v}</span>)}<span className="ps-questionmark">?</span></div><div className="ps-choices">{(age<3?["🔴","🔵","⭐"]:["⭐","🔴","🌿"]).map(v=><button key={v} className="ps-choice-square" onClick={()=>tryChoice(v===expected)}>{v}</button>)}</div></>}
-   {kind==="count"&&<><div className="ps-apples" aria-label={`${countGoal} μήλα`}>{Array.from({length:countGoal},(_,i)=><span key={i}>🍎</span>)}</div><div className="ps-choices">{[countGoal-1,countGoal,countGoal+1].map(n=><button key={n} className="ps-choice-square" onClick={()=>tryChoice(n===countGoal)}>{n}</button>)}</div></>}
-   {kind==="feelings"&&<><div className="ps-friend-face" aria-hidden="true">🐻</div><div className="ps-choices">{FEELINGS.map((f,i)=><button key={f.name} className="ps-emotion-choice" onClick={()=>tryChoice(i===feelings.correct)}><span>{f.face}</span><b>{f.name}</b></button>)}</div></>}
-   {kind==="garden"&&<div className="ps-garden-game"><div className="ps-garden-visual" aria-label={["Άδειο γλαστράκι","Ο σπόρος μέσα στο χώμα","Υγρό χώμα","Ο ήλιος ζεσταίνει το σπόρο"][step]}><span className="ps-sun">☀️</span><span className="ps-garden-top">{["🪴","🌰","💧","🌱"][step]}</span><div className="ps-pot">🪴</div></div><div className="ps-garden-actions">{["Βάζω τον σπόρο 🌰","Ποτίζω λίγο 💧","Βρίσκω το φως ☀️","Παρατηρώ το βλαστάρι 🌱"].map((label,i)=><button key={label} disabled={i!==step} aria-current={i===step?"step":undefined} onClick={()=>{setStep(v=>v+1);setMessage("Η φροντίδα βοηθά το φυτό να μεγαλώσει!");}}>{i<step?<CheckCircle2/>:<Sprout/>}{label}</button>)}</div></div>}
+ const kind=mission.kind;
+ const solved=step>=mission.rounds.length;
+ const round=mission.rounds[step];
+ const stopSpeech=()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();};
+ const reset=()=>{stopSpeech();setMission(nextMission(kind,mission.age));setStep(0);setMessage("");};
+ const answer=(id:string)=>{if(!round)return;if(id===round.correct){stopSpeech();setMessage("Το ανακάλυψες! ✨");setStep(v=>Math.min(v+1,mission.rounds.length));}else setMessage("Ας δοκιμάσουμε ξανά. Κοίτα προσεκτικά!");};
+ const titles:Record<string,string>={colors:"Τα χρώματα της φύσης",shapes:"Τα σχήματα στον κήπο",pattern:"Το μυστικό μοτίβο",count:"Μετράω αντικείμενα",feelings:"Μαθαίνω τα συναισθήματα",garden:"Ο Σπορούλης μεγαλώνει"};
+ const choiceClass=kind==="colors"?"ps-color-choice":kind==="shapes"?"ps-shape-choice":kind==="feelings"?"ps-emotion-choice":"ps-choice-square";
+ return <div className="ps-game-stage" data-testid="mission-stage" data-mission-seed={mission.seed} data-mission-kind={kind}>
+  <div className="ps-game-meta"><span>ΠΑΙΧΝΙΔΙ ΕΞΕΡΕΥΝΗΣΗΣ</span><button onClick={reset}><RotateCcw size={17}/> Από την αρχή</button></div>
+  <h3>{mission.title||titles[kind]}</h3>
+  {solved ? <div className="ps-win" role="status"><span aria-hidden="true">🌟 🐻 🌟</span><h4>Τα κατάφερες με τον δικό σου τρόπο!</h4><p>Ποιο μέρος θέλεις να δοκιμάσεις ξανά ή να φτιάξεις με αληθινά υλικά;</p><button className="ps-primary" onClick={reset}><RotateCcw/> Παίζω ξανά</button></div> : <>
+   <div className="ps-game-request"><p>{round.prompt}</p><TextToSpeech key={mission.seed+"-"+step} text={round.prompt}/></div>
+   {(kind==="colors"||kind==="shapes")&&round.visual.length>0&&<div className="ps-pattern-line" role="img" aria-label={round.description}><span aria-hidden="true">{round.visual[0]}</span></div>}
+   {kind==="pattern"&&<div className="ps-pattern-line" role="img" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}<span className="ps-questionmark">?</span></div>}
+   {kind==="count"&&<div className="ps-apples" role="img" aria-label={round.description}>{round.visual.map((v,i)=><span key={i} aria-hidden="true">{v}</span>)}</div>}
+   {kind==="feelings"&&<div className="ps-friend-face" aria-hidden="true">🐻</div>}
+   {kind==="garden"&&<div className="ps-garden-visual" role="img" aria-label={round.description}><span className="ps-garden-top">{round.visual[0]}</span></div>}
+   <div className={kind==="garden"?"ps-garden-actions":"ps-choices"}>{round.options.map(o=><button key={o.id} data-answer-id={o.id} className={kind==="garden"?"":choiceClass} aria-label={o.label} style={o.color?{background:o.color}:undefined} onClick={()=>answer(o.id)}>{o.glyph&&<span aria-hidden="true">{o.glyph}</span>}<b>{o.label}</b></button>)}</div>
    <p className="ps-gentle-feedback" role="status" aria-live="polite">{message||"Μπορείς να δοκιμάσεις όσες φορές θέλεις."}</p>
-   <div className="ps-progress-dots" aria-label="Πρόοδος δραστηριότητας">{Array.from({length:kind==="garden"?4:age===0?2:3},(_,i)=><span key={i} className={i<step?"finished":""}/>)}</div>
-   </>}
+   <div className="ps-progress-dots" role="progressbar" aria-label="Πρόοδος δραστηριότητας" aria-valuemin={0} aria-valuemax={mission.rounds.length} aria-valuenow={step}>{mission.rounds.map((_,i)=><span key={i} className={i<step?"finished":""}/>)}</div>
+  </>}
  </div>;
 }
 function CraftStudio({age}:{age:PreschoolAge}){
@@ -153,7 +141,8 @@ const MENU: {id:Area;label:string;icon:typeof Home}[] = [
  {id:"drawing",label:"Ζωγραφική",icon:Palette},
  {id:"stories",label:"Ιστορίες",icon:BookOpen},
  {id:"village",label:"16 κόσμοι",icon:Compass},
- {id:"nov17",label:"17 Νοεμβρίου",icon:BookOpen}
+ {id:"nov17",label:"17 Νοεμβρίου",icon:BookOpen},
+ {id:"family",label:"Παίζουμε μαζί",icon:Users}
 ];
 function JourneyHome({age,go}:{age:PreschoolAge;go:(a:Area)=>void}){
  const cards=[
@@ -162,6 +151,7 @@ function JourneyHome({age,go}:{age:PreschoolAge;go:(a:Area)=>void}){
   {id:"drawing" as Area,title:"Το πολύχρωμο ατελιέ",description:"Ζωγραφίζω με το δάχτυλο και κρατάω την εικόνα μου.",eyebrow:"ΖΩΓΡΑΦΙΖΩ",icon:Palette,tone:"lavender"},
   {id:"stories" as Area,title:"Η φωλιά των ιστοριών",description:"Ακούω, παρατηρώ, φαντάζομαι και αφηγούμαι.",eyebrow:"ΑΚΟΥΩ",icon:BookOpen,tone:"sun"},
   {id:"nov17" as Area,title:"17 Νοεμβρίου 2026 • Το Πολυτεχνείο",description:"Οκτώ ιστορίες για την ελευθερία, τη δημοκρατία και τον σεβασμό.",eyebrow:"ΝΕΟ • ΓΙΑ ΠΑΙΔΙΑ 3–6",icon:BookOpen,tone:"peach"},
+  {id:"family" as Area,title:"Μικρές οικογενειακές αποστολές",description:"Παίζουμε μαζί και συνεχίζουμε μακριά από την οθόνη.",eyebrow:"ΜΑΖΙ",icon:Users,tone:"mint"},
   {id:"village" as Area,title:"Το μεγάλο χωριό της μάθησης",description:"Εξερευνώ και τους 16 ήδη υπάρχοντες εκπαιδευτικούς κόσμους.",eyebrow:"ΕΞΕΡΕΥΝΩ",icon:Compass,tone:"sky"}
  ];
  return <><section className="ps-hero"><div className="ps-hero-scenery" role="img" aria-label="Εικονογραφημένο χωριό με παιχνίδια, σπίτια και δέντρα"/><div className="ps-hero-shade"/><div className="ps-hero-text"><span className="ps-hero-tag"><Sparkles size={17}/> ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΟ ΧΩΡΙΟ ΜΑΣ!</span><h1>Κάθε μέρα, <em>μια μικρή</em> μαγική ανακάλυψη!</h1><p>{AGE_PATHS[age].promise} Εδώ παίζουμε, δοκιμάζουμε και δημιουργούμε μαζί με τον Πισιπούκ.</p><button className="ps-hero-action" onClick={()=>go("games")}><Play fill="currentColor"/> Ξεκινάμε το παιχνίδι <ArrowRight/></button></div><img className="ps-hero-bear" src="/preschool-world/bear.webp" alt="Ο Πισιπούκ, το χαμογελαστό αρκουδάκι"/></section>
@@ -175,8 +165,10 @@ export function PreschoolWonder(){
  const [area,setArea]=useState<Area>("home");
  const [drawingData,setDrawingData]=useState("");
  const [caregiver,setCaregiver]=useState(false);
+ const [recovered,setRecovered]=useState<V15Game|null>(null);
  const changeArea=(a:Area)=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();setArea(a);};
  useEffect(()=>()=>{if(typeof window!=="undefined"&&"speechSynthesis" in window)window.speechSynthesis.cancel();},[]);
+ if(recovered) return <Suspense fallback={<main className="ps-main" aria-live="polite"><p>Ο Πισιπούκ ετοιμάζει το παιχνίδι…</p><button className="ps-back" onClick={()=>setRecovered(null)}>Πίσω στα παιχνίδια</button></main>}><RecoveredPlayer game={recovered} age={AGE_MAP[age]} onBack={()=>setRecovered(null)}/></Suspense>;
  if(area==="village") return <div className="ps-wonder"><div className="ps-return-village"><button onClick={()=>changeArea("home")}><ArrowLeft/> Πίσω στη νέα αρχική</button></div><PreschoolWorld/></div>;
  return <div className="ps-wonder" id="ps-wonder"><a className="ps-skip" href="#ps-wonder-content">Μετάβαση στο περιεχόμενο</a>
   <header className="ps-topbar"><button className="ps-brand" onClick={()=>changeArea("home")}><img src="/preschool-world/bear.webp" alt=""/><span><b>ΠΙΣΙΠΟΥΚ</b><small>ΤΟ ΧΩΡΙΟ ΤΗΣ ΜΑΘΗΣΗΣ</small></span></button><nav aria-label="Πλοήγηση δραστηριοτήτων">{MENU.map(({id,label,icon:Icon})=><button key={id} onClick={()=>changeArea(id)} aria-current={area===id?"page":undefined}><Icon size={20}/><span>{label}</span></button>)}</nav><button className="ps-grownup" onClick={()=>setCaregiver(true)}><Users size={19}/> Για μεγάλους</button></header>
@@ -184,12 +176,13 @@ export function PreschoolWonder(){
   <main id="ps-wonder-content" className="ps-main">{area!=="home"&&<div className="ps-page-breadcrumb"><button onClick={()=>changeArea("home")}><ArrowLeft size={20}/> Το χωριό μας</button><span>{MENU.find(x=>x.id===area)?.label}</span></div>}
   {area==="home"&&<JourneyHome age={age} go={changeArea}/>}
   {area==="nov17"&&<PolytechnicNovember2026/>}
-  {area==="games"&&<GameRoom key={age} age={age}/>}
+  {area==="games"&&<GameRoom key={age} age={age} openRecovered={setRecovered}/>}
   {area==="crafts"&&<CraftStudio age={age}/>}
+  {area==="family"&&<FamilyMissions age={age}/>}
   {area==="drawing"&&<section className="ps-section"><div className="ps-section-title"><span className="ps-eyebrow">ΤΟ ΠΟΛΥΧΡΩΜΟ ΑΤΕΛΙΕ</span><h2>Το χαρτί είναι δικό σου! 🎨</h2><p>Ζωγράφισε ελεύθερα. Κάθε ιδέα είναι μοναδική!</p></div><Drawing saveData={setDrawingData}/><p className="ps-adult-hint">Ένας ενήλικος μπορεί να αποθηκεύσει ή να εκτυπώσει το έργο. {drawingData?"Η δημιουργία σου είναι έτοιμη!":""}</p></section>}
   {area==="stories"&&<section className="ps-section"><div className="ps-section-title"><span className="ps-eyebrow">Ο ΚΟΣΜΟΣ ΤΩΝ ΠΑΡΑΜΥΘΙΩΝ</span><h2>Άκου και φαντάσου 📖</h2><p>Παραμύθια στα ελληνικά με εικόνες και ερωτήσεις για συζήτηση.</p></div><StoryBook age={age} onComplete={()=>{}}/></section>}
   </main>
   <footer className="ps-footer"><span>🐻 Παίζω • Ανακαλύπτω • Δημιουργώ</span><a href="/">Πίσω στον παιδικό σταθμό Πισιπούκ</a><small>Μαθαίνουμε μαζί με έναν ενήλικο • Χωρίς δημόσιους πίνακες κατάταξης</small></footer>
-  {caregiver&&<div className="ps-modal-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)setCaregiver(false);}}><section role="dialog" aria-modal="true" aria-labelledby="ps-adult-heading" className="ps-grownup-dialog"><button className="ps-close" onClick={()=>setCaregiver(false)} aria-label="Κλείσιμο"><X/></button><span className="ps-eyebrow">ΓΟΝΕΙΣ ΚΑΙ ΠΑΙΔΑΓΩΓΟΙ</span><h2 id="ps-adult-heading">Εμπειρίες με νόημα, όχι περισσότερη οθόνη.</h2><p>Επιλέξτε ηλικία σύμφωνα με τις δυνατότητες και τα ενδιαφέροντα του παιδιού. Οι χρόνοι είναι ενδεικτικοί. Τα μικρότερα παιδιά χρειάζονται συνεχή συν-παρουσία ενηλίκου.</p><div className="ps-adult-facts"><p><b>NAEYC:</b> παιχνίδι, ανάπτυξη με βάση τις δυνατότητες του κάθε παιδιού.</p><p><b>HighScope:</b> σχεδιάζω, δημιουργώ, συζητώ τι έγινε.</p><p><b>Montessori / Reggio Emilia:</b> αυτενέργεια, επιλογές, υλικά και διερευνητική δημιουργία.</p></div><p><b>Ασφάλεια:</b> Τα πατρόν και η κοπή απαιτούν επίβλεψη. Δεν αποθηκεύουμε ονόματα, βαθμούς ή φωτογραφίες παιδιών σε εξυπηρετητή.</p><button className="ps-primary" onClick={()=>setCaregiver(false)}><Heart/> Κατάλαβα</button></section></div>}
+  {caregiver&&<div className="ps-modal-scrim" onMouseDown={e=>{if(e.target===e.currentTarget)setCaregiver(false);}}><section role="dialog" aria-modal="true" aria-labelledby="ps-adult-heading" className="ps-grownup-dialog"><button className="ps-close" onClick={()=>setCaregiver(false)} aria-label="Κλείσιμο"><X/></button><span className="ps-eyebrow">ΓΟΝΕΙΣ ΚΑΙ ΠΑΙΔΑΓΩΓΟΙ</span><h2 id="ps-adult-heading">Εμπειρίες με νόημα, όχι περισσότερη οθόνη.</h2><p>Επιλέξτε ηλικία σύμφωνα με τις δυνατότητες και τα ενδιαφέροντα του παιδιού. Οι χρόνοι είναι ενδεικτικοί. Τα μικρότερα παιδιά χρειάζονται συνεχή συν-παρουσία ενηλίκου.</p><div className="ps-adult-facts"><p><b>NAEYC:</b> παιχνίδι, ανάπτυξη με βάση τις δυνατότητες του κάθε παιδιού.</p><p><b>HighScope:</b> σχεδιάζω, δημιουργώ, συζητώ τι έγινε.</p><p><b>Montessori / Reggio Emilia:</b> αυτενέργεια, επιλογές, υλικά και διερευνητική δημιουργία.</p></div><p><b>Ασφάλεια:</b> Τα πατρόν και η κοπή απαιτούν επίβλεψη. Δεν αποθηκεύουμε ονόματα, βαθμούς ή φωτογραφίες παιδιών σε εξυπηρετητή.</p><p>Δεν χρησιμοποιούμε analytics στην περιοχή παιχνιδιού. Η αφήγηση χρησιμοποιεί μόνο διαθέσιμη τοπική ελληνική φωνή. Οι πρόσφατες αποστολές μένουν στην καρτέλα· η προαιρετική πρόοδος στη συσκευή.</p><button className="ps-primary" onClick={()=>{if(window.confirm("Διαγραφή των τοπικών δεδομένων του Preschool;")){if(clearPreschoolLocalData())window.location.reload();else window.alert("Δεν ήταν δυνατή η πλήρης διαγραφή. Ελέγξτε τις ρυθμίσεις αποθήκευσης του browser.");}}}>Διαγραφή τοπικών δεδομένων Preschool</button><button className="ps-primary" onClick={()=>setCaregiver(false)}><Heart/> Κατάλαβα</button></section></div>}
  </div>;
 }

@@ -1,3 +1,4 @@
+import { stopChildSpeech } from "@/lib/childVoice";
 import { useEffect, useState } from "react";
 import { Volume2, Square, ArrowLeft, ArrowRight } from "lucide-react";
 import story from "@/assets/pisipouk-story.webp";
@@ -53,6 +54,30 @@ export const STORIES = [
       "Μια βιβλιοθήκη ταξίδευε σε κάθε λιμάνι. Οι φίλοι αντάλλασσαν ιστορίες και εικόνες.",
     ],
   },
+  {
+    title: "Το αστέρι που έχασε τον δρόμο",
+    pages: [
+      "Ένα μικρό αστέρι προσγειώθηκε στον κήπο του Πισιπούκ.",
+      "Ο Πισιπούκ δεν βιάστηκε. Κάθισε δίπλα του και το άκουσε.",
+      "Μαζί ακολούθησαν το φως πάνω από το νησί.",
+      "Το αστέρι βρήκε έναν καινούργιο φίλο. Πώς θα γυρίσει στον ουρανό;",
+    ],
+    question: "Πώς θα βοηθήσουμε το αστέρι;",
+    choices: ["Με ένα φαναράκι", "Με τους φίλους"],
+    endings: ["Ένα φαναράκι έδειξε το μονοπάτι. Το αστέρι ευχαρίστησε τον Πισιπούκ.", "Οι φίλοι έδειξαν μαζί τον ουρανό. Το αστέρι βρήκε τον δρόμο του."],
+  },
+  {
+    title: "Το μυστικό της τάξης",
+    pages: [
+      "Τα παιχνίδια της τάξης είχαν κρυφτεί.",
+      "Κάθε παιχνίδι άφηνε ένα μικρό σημάδι: ήχο, χρώμα ή σχήμα.",
+      "Ο Πισιπούκ και τα παιδιά τα βρήκαν συνεργαζόμενοι.",
+      "Το μυστικό ήταν πως μαζί παρατηρούμε περισσότερα.",
+    ],
+    question: "Πώς θα βρούμε το επόμενο παιχνίδι;",
+    choices: ["Ακούμε μαζί", "Ψάχνουμε τα χρώματα"],
+    endings: ["Άκουσαν ένα απαλό κουδούνισμα και βρήκαν το κουδουνάκι.", "Παρατήρησαν ένα μπλε σημάδι και βρήκαν το τουβλάκι."],
+  },
 ];
 export function StoryBook({
   age,
@@ -81,8 +106,8 @@ export function StoryBook({
     "Πες την ιστορία με αρχή, μέση και δικό σου τέλος.",
   ][age];
   useEffect(() => {
-    speechSynthesis?.getVoices();
-    return () => speechSynthesis?.cancel();
+    
+    return () => stopChildSpeech();
   }, []);
   return (
     <section className="pw-story">
@@ -96,7 +121,7 @@ export function StoryBook({
             key={s.title}
             aria-pressed={i === book}
             onClick={() => {
-              speechSynthesis.cancel();
+              stopChildSpeech();
               setBook(i);
               setPage(0);
               setChoice(null);
@@ -144,7 +169,7 @@ export function StoryBook({
               Ελληνική αφήγηση
             </button>
             <button
-              onClick={() => speechSynthesis.cancel()}
+              onClick={() => stopChildSpeech()}
               aria-label="Διακοπή αφήγησης"
             >
               <Square />
@@ -153,7 +178,7 @@ export function StoryBook({
               aria-label="Προηγούμενη σελίδα"
               disabled={page === 0}
               onClick={() => {
-                speechSynthesis.cancel();
+                stopChildSpeech();
                 setPage(page - 1);
               }}
             >
@@ -163,7 +188,7 @@ export function StoryBook({
               aria-label="Επόμενη σελίδα"
               disabled={page === 4}
               onClick={() => {
-                speechSynthesis.cancel();
+                stopChildSpeech();
                 setPage(page + 1);
               }}
             >

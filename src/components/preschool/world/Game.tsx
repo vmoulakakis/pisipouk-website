@@ -1,3 +1,4 @@
+import { speakLocalGreek, stopChildSpeech } from "@/lib/childVoice";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -13,28 +14,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { Task } from "./content";
-export function speak(text: string, onUnavailable?: (s: string) => void) {
-  if (!("speechSynthesis" in window)) {
-    onUnavailable?.(
-      "Η συσκευή δεν υποστηρίζει αφήγηση. Διαβάστε μαζί το κείμενο.",
-    );
-    return;
-  }
-  const voices = speechSynthesis.getVoices();
-  const voice = voices.find((v) => v.lang.startsWith("el"));
-  if (!voice) {
-    onUnavailable?.(
-      "Δεν βρέθηκε ελληνική φωνή. Το κείμενο είναι διαθέσιμο για ανάγνωση με ενήλικο.",
-    );
-    return;
-  }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "el-GR";
-  u.voice = voice;
-  u.rate = 0.85;
-  speechSynthesis.speak(u);
-}
+export function speak(text: string, onUnavailable?: (s: string) => void) { speakLocalGreek(text, onUnavailable); }
 export function Symbol({ name }: { name: string }) {
   const Icon =
     name === "Φύλλο"
@@ -73,7 +53,7 @@ export function Game({
       playback.current++;
       if (memoryTimer.current) clearTimeout(memoryTimer.current);
       void audio.current?.close().catch(() => {});
-      speechSynthesis?.cancel();
+      stopChildSpeech();
     },
     [],
   );

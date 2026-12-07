@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FAMILY_MISSIONS } from "../unified/familyMissions";
 import { Brush, Eraser, Leaf, Play, RefreshCcw, Sparkles, Volume2 } from "lucide-react";
 import storyImage from "@/assets/pisipouk-story.webp";
 import classroomImage from "@/assets/pisipouk-classroom.webp";
@@ -229,15 +230,7 @@ export function ExploreStudio() {
 
 export function TodayStudio() {
   const day = new Date().getDay();
-  const missions = useMemo(()=>[
-    ["Κυνήγι χρωμάτων","Βρες στο σπίτι 3 πράγματα που έχουν το ίδιο χρώμα.","🎨"],
-    ["Ήχοι γύρω μου","Κλείσε τα μάτια για 20 δευτερόλεπτα και μέτρα πόσους διαφορετικούς ήχους ακούς.","🎵"],
-    ["Μικρός φυσιοδίφης","Βρες ένα φύλλο και παρατήρησε τις γραμμές του.","🌿"],
-    ["Χορός του Πισιπούκ","Διάλεξε ένα τραγούδι και κάνε 3 διαφορετικές κινήσεις.","✨"],
-    ["Ιστορία δύο προτάσεων","Πες μία πρόταση και ζήτησε από έναν μεγάλο να συνεχίσει την ιστορία.","📚"],
-    ["Μαγικό χτίσιμο","Φτιάξε έναν πύργο με ό,τι ασφαλές υπάρχει γύρω σου.","🏗️"],
-    ["Ήρεμο κύμα","Πάρε 4 αργές ανάσες σαν να ανεβαίνει και να κατεβαίνει ένα κύμα.","🌊"],
-  ],[]);
+  const missions = FAMILY_MISSIONS;
   const mission=missions[day % missions.length];
   return (
     <div className="pm-today-card">

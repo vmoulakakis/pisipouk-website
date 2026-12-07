@@ -1,3 +1,4 @@
+import { stopChildSpeech } from "@/lib/childVoice";
 import { useEffect, useRef, useState } from "react";
 import {
   Home,
@@ -94,8 +95,6 @@ export function PreschoolWorld() {
     [gateError, setGateError] = useState(""),
     [authorized, setAuthorized] = useState(false),
     [share, setShare] = useState(false),
-    [email, setEmail] = useState(""),
-    [consent, setConsent] = useState(false),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false),
     [gray, setGray] = useState(false),
@@ -111,7 +110,7 @@ export function PreschoolWorld() {
     gateRef = useRef<HTMLInputElement>(null),
     adultButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    speechSynthesis?.getVoices();
+    
     try {
       const p = JSON.parse(
         localStorage.getItem("pisipouk-world-progress") || "null",
@@ -153,7 +152,7 @@ export function PreschoolWorld() {
     }
   }, [gate]);
   const go = (p: Panel) => {
-    speechSynthesis?.cancel();
+    stopChildSpeech();
     setPanel(p);
     setStatus("");
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -609,8 +608,10 @@ export function PreschoolWorld() {
                   checked={saveProgress}
                   onChange={(e) => {
                     setSaveProgress(e.target.checked);
-                    if (!e.target.checked)
-                      localStorage.removeItem("pisipouk-world-progress");
+                    if (!e.target.checked) {
+                      try { localStorage.removeItem("pisipouk-world-progress"); } catch {}
+                      setProgress({}); setCompleted([]); setProfile("Αρκουδάκι");
+                    }
                   }}
                 />
                 Αποθήκευση προσωπικών ανακαλύψεων μόνο σε αυτή τη συσκευή
@@ -695,7 +696,6 @@ export function PreschoolWorld() {
                     onClick={() => {
                       setDomain(d);
                       setShare(true);
-                      setConsent(false);
                       setStatus("");
                     }}
                   >
@@ -873,55 +873,14 @@ export function PreschoolWorld() {
               <X />
             </button>
             <Mail />
-            <h2 id="share-title">Μοιράζομαι μια δραστηριότητα.</h2>
+            <h2 id="share-title">Αποθηκεύω μια δραστηριότητα.</h2>
             <p>{domain.tasks[age].title}</p>
             <p>
-              Αποθηκεύστε το PDF και επισυνάψτε το εσείς στο email. Ανοίγουμε
-              προσχέδιο στην εφαρμογή σας — δεν στέλνουμε αυτόματα email.
+              Αποθηκεύστε το PDF στη συσκευή σας. Η κοινοποίηση γίνεται από ενήλικο εκτός του παιδικού περιβάλλοντος. Δεν ζητάμε email.
             </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!consent) return;
-                const subject = encodeURIComponent(
-                  `Πισιπούκ: ${domain.tasks[age].title}`,
-                );
-                const body = encodeURIComponent(
-                  `${domainLines(domain, age).join("\n\n")}\n\nhttps://www.pisipouk.com/virtual-preschool\n\nΕπισυνάψτε το PDF που αποθηκεύσατε πριν στείλετε.`,
-                );
-                window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
-                setStatus(
-                  "Ζητήθηκε άνοιγμα προσχεδίου. Η αποστολή και η επισύναψη γίνονται από εσάς στην εφαρμογή email.",
-                );
-              }}
-            >
-              <label>
-                Email ενηλίκου
-                <input
-                  autoFocus
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label className="pw-check">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                Είμαι ενήλικος και θέλω να ανοίξω αυτό το προσχέδιο.
-              </label>
-              <button type="button" disabled={busy} onClick={() => pdf()}>
-                <Download />
-                1. Αποθήκευση PDF
-              </button>
-              <button type="submit" disabled={!consent} className="pw-primary">
-                <Mail />
-                2. Άνοιγμα προσχεδίου email
-              </button>
-            </form>
+            <button type="button" disabled={busy} onClick={() => pdf()}>
+              <Download /> Αποθήκευση PDF
+            </button>
             <p role="status">{status}</p>
           </section>
         </div>

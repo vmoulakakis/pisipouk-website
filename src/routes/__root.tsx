@@ -1,5 +1,7 @@
 import { HeadContent, Outlet, createRootRoute, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { isChildPath, protectChildLink, removeObsoleteChildName } from "@/lib/childPrivacy";
+import { stopChildSpeech } from "@/lib/childVoice";
 
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
@@ -61,6 +63,23 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const location = useLocation();
+  const child = isChildPath(location.pathname);
+  const documentChild = useRef(typeof window !== "undefined" && isChildPath(window.location.pathname));
+  const crossing = documentChild.current !== child;
+
+  // A full document navigation applies the route-scoped HTTP privacy policy.
+  useEffect(() => {
+    if (crossing) window.location.reload();
+  }, [crossing]);
+  useEffect(() => {
+    if (!child || crossing) return;
+    removeObsoleteChildName();
+    const hidden = () => { if (document.hidden) stopChildSpeech(); };
+    document.addEventListener("visibilitychange", hidden);
+    document.addEventListener("click", protectChildLink, true);
+    document.addEventListener("auxclick", protectChildLink, true);
+    return () => { document.removeEventListener("visibilitychange", hidden); document.removeEventListener("click", protectChildLink, true); document.removeEventListener("auxclick", protectChildLink, true); stopChildSpeech(); };
+  }, [child, crossing, location.pathname]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -87,7 +106,7 @@ function RootComponent() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !isSupabaseConfigured) return;
+    if (typeof window === "undefined" || child || crossing || !isSupabaseConfigured) return;
 
     supabase.auth.getSession().then(({ data }) => {
       primeSessionCache(data.session ?? null);
@@ -100,8 +119,9 @@ function RootComponent() {
         window.history.replaceState({}, document.title, cleanUrl);
       });
     }
-  }, []);
+  }, [child, crossing]);
 
+  if (crossing) return <p role="status">Αλλαγή ασφαλούς περιβάλλοντος…</p>;
   return (
     <LanguageProvider>
       <HeadContent />
