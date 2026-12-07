@@ -1,17 +1,29 @@
 {
   "version": 1,
-  "week": "2026-W49",
-  "updatedAt": "2026-11-30T17:03:39.793Z",
+  "week": "2026-W50",
+  "updatedAt": "2026-12-07T17:10:38.468Z",
   "source": "deterministic-exploration",
   "items": [
     "game-size",
     "game-count",
     "print-emotion-wheel",
     "print-weather-wheel",
-    "craft-puppet",
+    "craft-hedgehog",
     "craft-crown"
   ],
   "rotationHistory": [
+    {
+      "week": "2026-W50",
+      "at": "2026-12-07T17:10:38.468Z",
+      "source": "deterministic-exploration",
+      "replacements": [
+        {
+          "from": "craft-puppet",
+          "to": "craft-hedgehog",
+          "reason": "exploration-slot"
+        }
+      ]
+    },
     {
       "week": "2026-W49",
       "at": "2026-11-30T17:03:39.793Z",
@@ -92,18 +104,6 @@
         {
           "from": "print-trace-paths",
           "to": "print-story-cards",
-          "reason": "exploration-slot"
-        }
-      ]
-    },
-    {
-      "week": "2026-W42",
-      "at": "2026-10-12T13:15:12.549Z",
-      "source": "deterministic-exploration",
-      "replacements": [
-        {
-          "from": "game-memory",
-          "to": "game-pattern",
           "reason": "exploration-slot"
         }
       ]
