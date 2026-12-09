@@ -38,7 +38,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   }
 
   const festive = Date.now() >= Date.UTC(2026, 11, 1) && Date.now() < Date.UTC(2027, 0, 8);
-  const showWorkshop = loc.pathname === "/" || loc.pathname.startsWith("/seasonal-packs");
+  const showWorkshop = (festive && loc.pathname === "/") || loc.pathname.startsWith("/seasonal-packs");
   return (
     <div className={`flex min-h-screen flex-col ${festive ? "pisipouk-festive" : ""}`}>
       {festive && <style>{`
@@ -50,7 +50,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       <Header />
       {festive && <div className="holiday-garland" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <span key={i} style={{ backgroundColor: ["#ffd67d", "#f18c96", "#b3e1bd", "#b9e5ff"][i % 4], color: ["#ffd67d", "#f18c96", "#b3e1bd", "#b9e5ff"][i % 4] }} />)}</div>}
       {festive && <aside className="bg-[#174c40] px-4 py-3 text-center text-sm font-bold text-white" aria-label="Γιορτινές δραστηριότητες">
-        <a href="/christmas-workshop.html" className="inline-flex flex-wrap items-center justify-center gap-2 underline-offset-4 hover:underline">
+        <a href="/christmas-workshop" className="inline-flex flex-wrap items-center justify-center gap-2 underline-offset-4 hover:underline">
           <span aria-hidden="true">🎄 ✨</span><span>Χριστούγεννα στον Πισιπούκ · 10 παιχνίδια για όλη την οικογένεια</span><span aria-hidden="true">→</span>
         </a>
       </aside>}
@@ -64,7 +64,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 <h2 className="mt-2 text-3xl font-black sm:text-4xl">Το μαγικό εργαστήρι των γιορτών</h2>
                 <p className="mt-2 max-w-2xl leading-relaxed">10 εκτυπώσιμα εκπαιδευτικά παιχνίδια, ζωγραφιές και κατασκευές για παιδιά 2,5–6 ετών. Μικρές ανακαλύψεις, μεγάλα χαμόγελα!</p>
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <a className="rounded-full bg-[#9b2940] px-5 py-3 font-bold text-white hover:bg-[#7b2033]" href="/christmas-workshop.html">Παίζω &amp; μαθαίνω · 10 παιχνίδια</a>
+                  <a className="rounded-full bg-[#9b2940] px-5 py-3 font-bold text-white hover:bg-[#7b2033]" href="/christmas-workshop">Παίζω &amp; μαθαίνω · 10 παιχνίδια</a>
                   <a className="rounded-full border-2 border-[#174c40] bg-white px-5 py-3 font-bold hover:bg-[#edf5eb]" href="/seasonal-packs/christmas">Ζωγραφιές &amp; κατασκευές</a>
                 </div>
               </div>
