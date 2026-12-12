@@ -13,8 +13,9 @@ import { PreschoolWorld } from "../world/World";
 import { speak } from "../world/Game";
 import { AGE_PATHS, CRAFTS, type CraftId, type PreschoolAge, craftSvg, saveCraftTemplate } from "./curriculum";
 import "./wonder.css";
+import { DiscoveryLab } from "./DiscoveryLab";
 
-type Area = "home" | "games" | "crafts" | "drawing" | "stories" | "village" | "nov17";
+type Area = "home" | "games" | "crafts" | "drawing" | "stories" | "village" | "nov17" | "discovery";
 type GameKind = "colors" | "shapes" | "pattern" | "count" | "feelings" | "garden";
 const GAME_LIBRARY: {id:GameKind;title:string;detail:string;icon:string;from:PreschoolAge;area:string}[] = [
  {id:"colors",title:"Το ουράνιο τόξο",detail:"Διάλεξε το σωστό χρώμα",icon:"🌈",from:0,area:"Χρώματα"},
@@ -30,7 +31,7 @@ const SCENES:Record<GameKind,string>={
 };
 const ROOM_SCENES:Record<Area,string>={
  home:exteriorScene,games:arrivalScene,crafts:classroomScene,
- drawing:classroomScene,stories:storyScene,village:exteriorScene
+ drawing:classroomScene,stories:storyScene,village:exteriorScene,nov17:storyScene,discovery:classroomScene
 };
 const PALETTE=[
  {name:"κόκκινο",color:"#e85362",emoji:"🍎"},
@@ -153,6 +154,7 @@ const MENU: {id:Area;label:string;icon:typeof Home}[] = [
  {id:"drawing",label:"Ζωγραφική",icon:Palette},
  {id:"stories",label:"Ιστορίες",icon:BookOpen},
  {id:"village",label:"16 κόσμοι",icon:Compass},
+ {id:"discovery",label:"Εργαστήρια",icon:Sparkles},
  {id:"nov17",label:"17 Νοεμβρίου",icon:BookOpen}
 ];
 function JourneyHome({age,go}:{age:PreschoolAge;go:(a:Area)=>void}){
@@ -162,6 +164,7 @@ function JourneyHome({age,go}:{age:PreschoolAge;go:(a:Area)=>void}){
   {id:"drawing" as Area,title:"Το πολύχρωμο ατελιέ",description:"Ζωγραφίζω με το δάχτυλο και κρατάω την εικόνα μου.",eyebrow:"ΖΩΓΡΑΦΙΖΩ",icon:Palette,tone:"lavender"},
   {id:"stories" as Area,title:"Η φωλιά των ιστοριών",description:"Ακούω, παρατηρώ, φαντάζομαι και αφηγούμαι.",eyebrow:"ΑΚΟΥΩ",icon:BookOpen,tone:"sun"},
   {id:"nov17" as Area,title:"17 Νοεμβρίου 2026 • Το Πολυτεχνείο",description:"Οκτώ ιστορίες για την ελευθερία, τη δημοκρατία και τον σεβασμό.",eyebrow:"ΝΕΟ • ΓΙΑ ΠΑΙΔΙΑ 3–6",icon:BookOpen,tone:"peach"},
+  {id:"discovery" as Area,title:"Εργαστήρια μικρών εξερευνητών",description:"Μουσική, κίνηση, ιστορίες και μικρά σχέδια μάθησης με την οικογένεια.",eyebrow:"ΑΝΑΚΑΛΥΠΤΩ",icon:Sparkles,tone:"lavender"},
   {id:"village" as Area,title:"Το μεγάλο χωριό της μάθησης",description:"Εξερευνώ και τους 16 ήδη υπάρχοντες εκπαιδευτικούς κόσμους.",eyebrow:"ΕΞΕΡΕΥΝΩ",icon:Compass,tone:"sky"}
  ];
  return <><section className="ps-hero"><div className="ps-hero-scenery" role="img" aria-label="Εικονογραφημένο χωριό με παιχνίδια, σπίτια και δέντρα"/><div className="ps-hero-shade"/><div className="ps-hero-text"><span className="ps-hero-tag"><Sparkles size={17}/> ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΟ ΧΩΡΙΟ ΜΑΣ!</span><h1>Κάθε μέρα, <em>μια μικρή</em> μαγική ανακάλυψη!</h1><p>{AGE_PATHS[age].promise} Εδώ παίζουμε, δοκιμάζουμε και δημιουργούμε μαζί με τον Πισιπούκ.</p><button className="ps-hero-action" onClick={()=>go("games")}><Play fill="currentColor"/> Ξεκινάμε το παιχνίδι <ArrowRight/></button></div><img className="ps-hero-bear" src="/preschool-world/bear.webp" alt="Ο Πισιπούκ, το χαμογελαστό αρκουδάκι"/></section>
@@ -184,6 +187,7 @@ export function PreschoolWonder(){
   <main id="ps-wonder-content" className="ps-main">{area!=="home"&&<div className="ps-page-breadcrumb"><button onClick={()=>changeArea("home")}><ArrowLeft size={20}/> Το χωριό μας</button><span>{MENU.find(x=>x.id===area)?.label}</span></div>}
   {area==="home"&&<JourneyHome age={age} go={changeArea}/>}
   {area==="nov17"&&<PolytechnicNovember2026/>}
+  {area==="discovery"&&<DiscoveryLab age={age}/>}
   {area==="games"&&<GameRoom key={age} age={age}/>}
   {area==="crafts"&&<CraftStudio age={age}/>}
   {area==="drawing"&&<section className="ps-section"><div className="ps-section-title"><span className="ps-eyebrow">ΤΟ ΠΟΛΥΧΡΩΜΟ ΑΤΕΛΙΕ</span><h2>Το χαρτί είναι δικό σου! 🎨</h2><p>Ζωγράφισε ελεύθερα. Κάθε ιδέα είναι μοναδική!</p></div><Drawing saveData={setDrawingData}/><p className="ps-adult-hint">Ένας ενήλικος μπορεί να αποθηκεύσει ή να εκτυπώσει το έργο. {drawingData?"Η δημιουργία σου είναι έτοιμη!":""}</p></section>}
